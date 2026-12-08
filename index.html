@@ -11,24 +11,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="つかいわけ">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#11131A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
 <style>
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{
-  --bg:#F3F4F8; --surface:#FFFFFF; --ink:#191D2B; --muted:#5E657A; --line:#DCE0EA; --soft:#E8EBF2;
-  --accent:#191D2B; --on-accent:#FFFFFF; --sun:#C93434; --sat:#2A5CC2; --danger:#BF332C;
+  --bg:#F2F2F7; --surface:#FFFFFF; --ink:#111113; --muted:#6C6C70; --line:#E3E3E8; --soft:#E9E9EE;
+  --accent:#007AFF; --on-accent:#FFFFFF; --sun:#D70015; --sat:#2A62C9; --danger:#D70015;
+  --today:#FF3B30; --on-bar:#FFFFFF; --bar-bg:#F9F9F9; --toast-bg:#2C2C2E; --toast-ink:#FFFFFF;
   --scrim:rgba(17,19,28,.45); --shadow:rgba(17,19,28,.18); --tint:18%; --head-tint:13%;
-  --c-orange:#DB6A1C; --c-pink:#D03B82; --c-blue:#3063D5; --c-green:#279352; --c-purple:#744ECD; --c-teal:#0F8E88; --c-yellow:#B58900; --c-gray:#6A7083;
+  --c-orange:#D9660A; --c-pink:#D6336C; --c-blue:#2F6FED; --c-green:#1F8A4C; --c-purple:#744ECD; --c-teal:#0C827D; --c-yellow:#9A7400; --c-gray:#6C6C70;
   --font-body:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
   --font-num:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#11131A; --surface:#1A1D27; --ink:#ECEEF4; --muted:#9DA3B5; --line:#2B2F3D; --soft:#242836;
-    --accent:#ECEEF4; --on-accent:#11131A; --sun:#FF7F7F; --sat:#88AAFF; --danger:#FF7B71;
+    --bg:#2C2C2E; --surface:#141416; --ink:#F2F2F7; --muted:#98989F; --line:#2C2C2E; --soft:#3A3A3C;
+    --accent:#0A84FF; --on-accent:#FFFFFF; --sun:#FF6961; --sat:#7DB0FF; --danger:#FF6961;
+    --today:#FF453A; --on-bar:#0E0F13; --bar-bg:#1C1C1E; --toast-bg:#F2F2F7; --toast-ink:#111113;
     --scrim:rgba(0,0,0,.6); --shadow:rgba(0,0,0,.5); --tint:30%; --head-tint:20%;
     --c-orange:#FF9550; --c-pink:#FF73B2; --c-blue:#739AFF; --c-green:#56C986; --c-purple:#AA8CFF; --c-teal:#40C9C0; --c-yellow:#E8BE2E; --c-gray:#A0A6B8;
     color-scheme:dark;
@@ -36,112 +38,105 @@
 }
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html.locked{overflow:hidden}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;-webkit-tap-highlight-color:transparent}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:12;background:var(--bg)}
+body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:12;background:var(--surface)}
 button{font:inherit;color:inherit;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .spacer{flex:1 1 auto}
 .inner{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 
 /* header */
-.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--bg);border-bottom:1px solid var(--line)}
-.bar-inner{padding-block:10px 4px}
-.bar-row{display:flex;align-items:center;gap:2px;min-height:48px}
-.month{display:flex;align-items:baseline;gap:2px;margin:0;font-size:inherit;font-weight:700}
-.mt-y{font-family:var(--font-num);font-size:13px;font-weight:500;color:var(--muted);margin-right:6px}
-.mt-m{font-family:var(--font-num);font-size:32px;line-height:1;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.mt-u{font-size:15px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar-inner{padding-top:8px}
+.bar-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+.text-btn{appearance:none;-webkit-appearance:none;border:0;background:none;padding:6px 0;min-height:36px;display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-size:15px;cursor:pointer}
+.text-btn svg{width:14px;height:14px;flex:none}
+.switcher{min-width:0;max-width:70%;justify-content:flex-end;gap:6px}
+.sw-dots{display:inline-flex;gap:4px;flex:none}
+.sw-dots i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+#swName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-title{display:flex;align-items:center;gap:2px;min-height:48px}
+.month{margin:0;font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .icon-btn{appearance:none;-webkit-appearance:none;border:0;background:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);flex:none;padding:0}
 .icon-btn svg{width:22px;height:22px}
 .icon-btn:disabled{opacity:.3;cursor:default}
-@media (hover:hover){.icon-btn:not(:disabled):hover{background:var(--soft)}}
-.switcher{appearance:none;-webkit-appearance:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:8px 10px 8px 14px;border-radius:14px;border:1.5px solid var(--c,var(--line));background:color-mix(in srgb,var(--c,var(--soft)) var(--head-tint),var(--surface));color:var(--ink);text-align:left;cursor:pointer}
-.sw-now{display:grid;min-width:0}
-.sw-cap{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.04em}
-.sw-name{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;line-height:1.35;min-width:0}
-.sw-name .dot{width:12px;height:12px}
-#swName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sw-go{flex:none;display:inline-flex;align-items:center;gap:4px;padding:7px 10px 7px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;font-weight:700}
-.sw-go svg{width:16px;height:16px}
-@media (hover:hover){.switcher:hover .sw-go{background:var(--soft)}}
-.month-btn{appearance:none;-webkit-appearance:none;border:0;background:none;margin-left:-6px;padding:4px 8px 4px 6px;border-radius:10px;display:flex;align-items:baseline;gap:2px;cursor:pointer;color:var(--ink);font:inherit;font-weight:700}
-.month-btn svg{width:16px;height:16px;align-self:center;color:var(--muted);margin-left:4px}
-@media (hover:hover){.month-btn:hover{background:var(--soft)}}
+@media (hover:hover){.icon-btn:not(:disabled):hover{background:var(--bg)}}
+.bar-title .icon-btn{color:var(--accent)}
+#addBtn{margin-right:-8px}
+#addBtn svg{width:28px;height:28px}
+/* 月の移動は左右のスワイプ。マウスで使うときだけ矢印を出す */
+.nav-arrow{display:none!important}
+@media (hover:hover) and (pointer:fine){.nav-arrow{display:grid!important}}
+.dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:11px;text-align:center;color:var(--muted);padding:2px 0 4px;max-width:860px;margin:0 auto}
+.dow span:first-child{color:var(--sun)}
+.dow span:last-child{color:var(--sat)}
+.bar-dow{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c,var(--muted));flex:none}
 
+/* bottom bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--bar-bg);border-top:1px solid var(--line);padding:4px max(22px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(22px,env(safe-area-inset-left,0px))}
+.tabbar-inner{display:flex;justify-content:space-between;max-width:860px;margin:0 auto}
+.tabbar .text-btn{min-height:44px;min-width:44px;font-size:16px}
+
 /* pick sheet */
-.pick-list{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:8px}
-.cal-opt{appearance:none;-webkit-appearance:none;width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
-.cal-opt[aria-current="true"]{border:2px solid var(--c);background:color-mix(in srgb,var(--c) var(--head-tint),var(--surface))}
-@media (hover:hover){.cal-opt:not([aria-current="true"]):hover{background:var(--soft)}}
-.opt-sw{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none}
+.pick-list{list-style:none;margin:6px 0 12px;padding:0}
+.pick-list li+li{border-top:1px solid var(--line)}
+.pick-row-cal{display:flex;align-items:center;gap:8px}
+.cal-opt{appearance:none;-webkit-appearance:none;border:0;background:none;flex:1 1 auto;width:100%;min-width:0;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;color:var(--ink);text-align:left;cursor:pointer}
+.cal-edit{flex:none}
+.opt-sw{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
 .opt-main{display:grid;flex:1 1 auto;min-width:0}
-.opt-name{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.opt-name{font-size:16px;font-weight:600;overflow-wrap:anywhere}
 .opt-sub{font-size:12.5px;color:var(--muted)}
-.opt-now{flex:none;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--on-accent)}
-.pick-sep{font-size:12px;font-weight:500;color:var(--muted);padding:8px 2px 0}
-.some-box{display:grid;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
-.some-box.now{border:2px solid var(--accent)}
+.opt-now{flex:none;font-size:13px;font-weight:700;color:var(--accent)}
+.pick-sep{font-size:12px;color:var(--muted);padding:18px 0 2px}
+.some-box{display:grid;gap:10px;padding:12px 0}
 .some-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
 .some-box .pick input:checked+span::before{content:"✓";font-weight:700}
 .some-box .btn{white-space:normal;line-height:1.35}
 
 /* year/month sheet */
 .ym-year{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 14px}
-.ym-year select{font:inherit;font-size:17px;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;min-width:140px}
+.ym-year select{font:inherit;font-size:17px;font-weight:700;color:var(--ink);background:var(--bg);border:0;border-radius:10px;padding:8px 12px;min-height:44px;min-width:140px}
 .ym-months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.ym-m{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;min-height:48px;font-size:15px;font-weight:500;cursor:pointer}
-.ym-m.now{border:1.5px solid var(--ink)}
-.ym-m[aria-current="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
-@media (hover:hover){.ym-m:not([aria-current="true"]):hover{background:var(--soft)}}
+.ym-m{appearance:none;-webkit-appearance:none;border:0;background:none;color:var(--ink);border-radius:10px;min-height:48px;font-size:16px;cursor:pointer}
+.ym-m.now{color:var(--today);font-weight:700}
+.ym-m[aria-current="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
+@media (hover:hover){.ym-m:not([aria-current="true"]):hover{background:var(--bg)}}
 
 /* main */
-.main{padding-block:14px calc(64px + env(safe-area-inset-bottom,0px));display:grid;gap:16px}
-.banner{margin:0;font-size:13px;line-height:1.6;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--c-yellow) 15%,var(--surface));border:1px solid color-mix(in srgb,var(--c-yellow) 45%,var(--surface))}
-.welcome{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13.5px}
-.welcome p{margin:0;font-weight:700;font-size:14px}
-.welcome ul{margin:6px 0 0;padding-left:1.2em;display:grid;gap:4px}
-.cards{display:grid;gap:16px;width:100%;max-width:860px;margin:0 auto}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}
-.card-head{display:flex;align-items:center;gap:2px;padding:4px 4px 4px 2px;background:color-mix(in srgb,var(--c) var(--head-tint),var(--surface));border-bottom:1px solid color-mix(in srgb,var(--c) 28%,var(--line))}
-.card-title{margin:0;flex:1 1 auto;min-width:0;font-size:inherit;display:flex;align-items:center;gap:9px;padding:8px 8px}
-.card-name{font-size:16.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.card-cnt{font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums}
-.legend{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
-.leg{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));background:color-mix(in srgb,var(--c) var(--tint),var(--surface));color:var(--ink);font-size:13px;font-weight:500;cursor:pointer}
-.leg-n{font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
-.legend-hint{flex:1 1 100%;margin:0;font-size:11.5px;color:var(--muted)}
-.dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:11px;font-weight:500;text-align:center;color:var(--muted);padding:5px 0;border-bottom:1px solid var(--line)}
-.dow span:first-child{color:var(--sun)}
-.dow span:last-child{color:var(--sat)}
-.grid{--cpx:2px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);touch-action:pan-y}
-.cell{appearance:none;-webkit-appearance:none;border:0;margin:0;border-radius:0;background:var(--surface);color:var(--ink);text-align:left;padding:3px var(--cpx) 4px;min-height:70px;display:flex;flex-direction:column;align-items:stretch;gap:2px;cursor:pointer;min-width:0;overflow:visible;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.main{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+.banner{margin:0;font-size:13px;line-height:1.6;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--c-yellow) 16%,var(--surface))}
+.cards{width:100%;max-width:860px;margin:0 auto;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.card{min-width:0}
+.grid{--cpx:1px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));touch-action:pan-y}
+.cell{appearance:none;-webkit-appearance:none;border:0;border-bottom:1px solid var(--line);margin:0;border-radius:0;background:none;color:var(--ink);text-align:left;padding:4px var(--cpx) 3px;min-height:clamp(80px,calc((100vh - 230px) / var(--weeks,5)),132px);min-height:clamp(80px,calc((100dvh - 190px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / var(--weeks,5)),132px);display:flex;flex-direction:column;align-items:stretch;gap:2px;cursor:pointer;min-width:0;overflow:visible;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .cell:focus-visible{outline-offset:-2px}
-.cell .d{align-self:center;font-family:var(--font-num);font-size:13px;font-weight:500;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums;flex:none}
+.cell .d{align-self:center;font-family:var(--font-num);font-size:16px;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums;flex:none}
 .cell.sun .d,.cell.hol .d{color:var(--sun)}
 .cell.sat .d{color:var(--sat)}
-.cell.today .d{background:var(--accent);color:var(--on-accent);font-weight:700}
-.cell.out{background:color-mix(in srgb,var(--soft) 45%,var(--surface))}
-.cell.out .d,.cell.out .evbar,.cell.out .more{opacity:.45}
-@media (hover:hover){.cell:hover{background:var(--soft)}}
-.evbar{display:block;flex:none;font-size:10.5px;line-height:15px;height:15px;padding:0 3px;border-radius:4px;white-space:nowrap;overflow:hidden;background:color-mix(in srgb,var(--c) var(--tint),var(--surface));color:var(--ink)}
-.evbar.multi{box-shadow:inset 3px 0 0 var(--c);padding-left:5px}
-/* 日をまたぐ予定：となりのマスとつながって見えるよう、つながる側の角を消してマスの端まで伸ばす（右側はマスの境目の線の上まで） */
+.cell.today .d{background:var(--today);color:#fff;font-weight:700}
+/* 前後の月の日は薄くする（月をまたぐ予定が分かるように、消さない） */
+.cell.out .d,.cell.out .evbar,.cell.out .more{opacity:.3}
+@media (hover:hover){.cell:hover{background:var(--bg)}}
+.evbar{display:block;flex:none;font-size:11px;font-weight:600;line-height:16px;height:16px;padding:0 3px;border-radius:3px;white-space:nowrap;overflow:hidden;background:var(--c);color:var(--on-bar)}
+/* 日をまたぐ予定：となりのマスとつながって見えるよう、つながる側の角を消してマスの端まで伸ばす */
 .evbar.cont-l{margin-left:calc(-1 * var(--cpx));border-top-left-radius:0;border-bottom-left-radius:0}
-.evbar.cont-r{margin-right:calc(-1 * var(--cpx) - 1px);border-top-right-radius:0;border-bottom-right-radius:0}
-.evbar.multi.cont-l{box-shadow:none;padding-left:3px}
+.evbar.cont-r{margin-right:calc(-1 * var(--cpx));border-top-right-radius:0;border-bottom-right-radius:0}
 .evbar.gap{visibility:hidden}
-.bar-t{font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--muted);margin-right:4px}
-.more{font-size:10px;line-height:13px;color:var(--muted);padding-left:3px}
-.none{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 20px;display:grid;justify-items:center;gap:8px;text-align:center}
+.bar-t{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:400;margin-right:4px}
+.more{font-size:10.5px;line-height:13px;color:var(--muted);text-align:center}
+.none{padding:64px 24px;display:grid;justify-items:center;gap:8px;text-align:center}
 .none p{margin:0;color:var(--muted);font-size:14px}
 .none .none-title{color:var(--ink);font-weight:700;font-size:16px}
-.foot{margin:0;font-size:11.5px;color:var(--muted)}
 @media (min-width:880px){
-  .grid{--cpx:4px}
-  .cell{min-height:92px;padding:4px var(--cpx) 6px}
+  .grid{--cpx:3px}
+  .cell{min-height:104px}
   .evbar{font-size:11.5px;line-height:17px;height:17px}
 }
+
+/* 切り替えの部品（チェック・選択） */
+.pick span{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;font-size:13.5px;white-space:nowrap;cursor:pointer}
 
 /* buttons */
 .btn{appearance:none;-webkit-appearance:none;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap}
@@ -239,6 +234,30 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .status.on{background:color-mix(in srgb,var(--c-green) 14%,var(--surface))}
 .steps{margin:0;padding-left:1.4em;display:grid;gap:4px;font-size:14px}
 .toast{position:fixed;left:50%;translate:-50% 0;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:40;background:var(--accent);color:var(--on-accent);padding:10px 16px;border-radius:12px;font-size:14px;max-width:min(440px,calc(100% - 32px));width:max-content;box-shadow:0 6px 20px var(--shadow);text-align:center}
+/* すっきりした見た目：枠線の箱をやめて、細い区切り線と面だけにする */
+.btn.ghost{background:var(--bg);color:var(--accent)}
+.sheet{border-radius:14px 14px 0 0}
+.sheet input[type=text],.sheet input[type=url],.sheet input[type=date],.sheet input[type=time],.sheet textarea,.sheet .field select,.sheet .nadd-row select,.sheet .nadd-row input{border:0;background:var(--bg)}
+.pick span{border:0;background:var(--bg);color:var(--ink)}
+.pick .dot{background:var(--c)}
+.pick input:checked+span{background:var(--c);color:var(--on-bar);font-weight:700}
+.pick input:checked+span .dot{display:none}
+#nKinds .pick input:checked+span{background:var(--accent);color:var(--on-accent)}
+.cal-badge{background:none;padding:0;color:var(--muted);font-weight:500}
+.day-list{border:0;border-radius:0;border-top:1px solid var(--line)}
+.day-list li{border-bottom:1px solid var(--line)}
+.day-list li+li{border-top:0}
+.ev,.ev.multi{box-shadow:none;padding:11px 0;grid-template-columns:50px minmax(0,1fr)}
+.ev-time{text-align:right}
+.ev-main{border-left:3px solid var(--c);padding-left:10px}
+@media (hover:hover){.ev:hover{background:var(--bg)}}
+.nitem{border:0}
+.nadd{border:0;background:var(--bg)}
+.sheet .nadd .nadd-row select,.sheet .nadd .nadd-row input,.nadd .pick span,.nadd .btn.ghost{background:var(--surface)}
+#nKinds .pick input:checked+span{background:var(--accent)}
+.set-sec h3{font-size:15px}
+.help{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:14px}
+.toast{background:var(--toast-bg);color:var(--toast-ink);bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -246,36 +265,33 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 
 <header class="bar">
   <div class="inner bar-inner">
-    <button type="button" class="switcher" id="switcher" aria-haspopup="dialog">
-      <span class="sw-now"><span class="sw-cap">表示中のカレンダー</span><span class="sw-name"><i class="dot"></i><span id="swName"></span></span></span>
-      <span class="sw-go">切り替え<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
-    </button>
-    <div class="bar-row">
-      <h1 class="month" id="monthTitle"><button type="button" class="month-btn" id="monthBtn" aria-haspopup="dialog"></button></h1>
+    <div class="bar-top">
+      <button type="button" class="text-btn" id="monthBtn" aria-haspopup="dialog"></button>
+      <button type="button" class="text-btn switcher" id="switcher" aria-haspopup="dialog"><span class="sw-dots" id="swDots" aria-hidden="true"></span><span id="swName"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+    <div class="bar-title">
+      <h1 class="month" id="monthTitle"></h1>
       <span class="spacer"></span>
-      <button type="button" class="icon-btn" id="prevBtn" aria-label="前の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button type="button" class="btn ghost sm" id="todayBtn">今月</button>
-      <button type="button" class="icon-btn" id="nextBtn" aria-label="次の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-      <button type="button" class="icon-btn" id="setBtn" aria-label="設定（通知・バックアップ）" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button type="button" class="icon-btn nav-arrow" id="prevBtn" aria-label="前の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="icon-btn nav-arrow" id="nextBtn" aria-label="次の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="icon-btn" id="addBtn" aria-label="予定を追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
   </div>
+  <div class="bar-dow"><div class="dow" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div></div>
 </header>
 
-<main class="inner main">
+<main class="main">
   <p class="banner" id="banner" role="status" hidden></p>
-  <section class="welcome" id="welcome" hidden>
-    <p>はじめに</p>
-    <ul>
-      <li>いちばん上の「切り替え」を押すとカレンダーの一覧が出ます。見たいカレンダーを選ぶと、そのカレンダーだけが表示されます。</li>
-      <li>一覧のいちばん上の「すべてのカレンダー」を選ぶと、全部の予定を色分けしてまとめて見られます。「選んで表示」でチェックを付けると、見たいカレンダーだけをまとめて見られます。</li>
-      <li>見本として「学校」「バイト」「遊び」を置いています。名前の変更や削除は、カレンダー名の横の「…」からできます。</li>
-      <li>日付をタップすると予定を追加できます。予定ごとに通知を複数付けられます（例：1時間前＋1週間前から毎日20時）。</li>
-      <li>予定はこのiPhoneの中だけに保存されます。右上の歯車（設定）から、通知の設定とバックアップができます。</li>
-    </ul>
-  </section>
   <div class="cards" id="cards"></div>
-  <p class="foot">左右にスワイプすると月を移動できます。上の年月の部分を押すと、年と月を選んで一気に移動できます（2022年1月〜2100年12月）。祝日は今の祝日法のルールで計算しています。春分の日・秋分の日は計算による予測で、正式な日付は前の年の2月に発表されます。</p>
 </main>
+
+<nav class="tabbar" aria-label="操作">
+  <div class="tabbar-inner">
+    <button type="button" class="text-btn" id="todayBtn">今日</button>
+    <button type="button" class="text-btn" id="calsBtn" aria-haspopup="dialog">カレンダー</button>
+    <button type="button" class="text-btn" id="setBtn" aria-haspopup="dialog">設定</button>
+  </div>
+</nav>
 
 <div class="scrim" id="scrim" hidden></div>
 
@@ -460,7 +476,19 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <button type="button" class="btn ghost sm" id="importNo">やめる</button>
     </div>
   </div>
-  <p class="hint">つかいわけカレンダー アプリ版 1.3</p>
+  <div class="set-sec">
+    <h3>使い方</h3>
+    <ul class="help">
+      <li>右上のカレンダー名か、下の「カレンダー」を押すと、表示するカレンダーを選べます。1つだけ、すべて、選んだものだけ、の3通りです。</li>
+      <li>カレンダーの名前・色・並び順の変更や削除は、その一覧の「編集」からできます。</li>
+      <li>日付を押すと、その日の予定を見たり追加したりできます。右上の「＋」でも追加できます。</li>
+      <li>左右にスワイプすると月を移動できます。左上の年を押すと、年と月を選べます（2022年1月〜2100年12月）。</li>
+      <li>予定ごとに通知を複数付けられます（例：1時間前＋1週間前から毎日20時）。</li>
+      <li>予定はこのiPhoneの中だけに保存されます。</li>
+      <li>祝日は今の祝日法のルールで計算しています。春分の日・秋分の日は計算による予測で、正式な日付は前の年の2月に発表されます。</li>
+    </ul>
+  </div>
+  <p class="hint">つかいわけカレンダー アプリ版 1.4</p>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -628,6 +656,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     return { text: `${mdLabel(keyOfMs(times[0].at))}〜${mdLabel(keyOfMs(times[times.length - 1].at))}の${times.length}回` + (future < times.length ? `（これから${future}回）` : '') };
   }
   const ICONS = {
+    left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
@@ -808,33 +837,22 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 
   function renderHeader() {
     const mb = $('#monthBtn'), idx = S.y * 12 + S.m;
-    mb.replaceChildren(h('span', { class: 'mt-y' }, `${S.y}年`), h('span', { class: 'mt-m' }, S.m + 1), h('span', { class: 'mt-u' }, '月'), icon('down'));
+    mb.replaceChildren(icon('left'), `${S.y}年`);
     mb.setAttribute('aria-label', `${S.y}年${S.m + 1}月。押すと年と月を選んで移動できます`);
-    const t = new Date();
-    $('#todayBtn').disabled = t.getFullYear() === S.y && t.getMonth() === S.m;
+    $('#monthTitle').textContent = `${S.m + 1}月`;
     $('#prevBtn').disabled = idx <= MIN_IDX;
     $('#nextBtn').disabled = idx >= MAX_IDX;
   }
 
+  // 今の表示のキー（すべて／選んだもの／カレンダーID）
+  const viewCal = () => (isAll() ? ALL : isSome() ? SOME : (curCal() || {}).id);
   function renderJump() {
-    const cur = curCal(), sw = $('#switcher'), dot = sw.querySelector('.dot');
-    if (isAll()) {
-      sw.style.cssText = '--c:var(--c-gray)';
-      dot.style.cssText = multiBg();
-      $('#swName').textContent = 'すべてのカレンダー';
-      sw.setAttribute('aria-label', '表示中：すべてのカレンダーをまとめて表示。押すと切り替えられます');
-    } else if (isSome()) {
-      const cals = somePicked();
-      sw.style.cssText = '--c:var(--c-gray)';
-      dot.style.cssText = multiBg(cals);
-      $('#swName').textContent = joinNames(cals);
-      sw.setAttribute('aria-label', `表示中：選んだカレンダー（${joinNames(cals)}）。押すと切り替えられます`);
-    } else {
-      sw.style.cssText = cur ? cvar(cur.color) : '';
-      dot.style.cssText = '';
-      $('#swName').textContent = cur ? cur.name : 'まだありません';
-      sw.setAttribute('aria-label', cur ? `表示中のカレンダー：${cur.name}。押すと切り替えられます` : 'カレンダーを作る');
-    }
+    const cur = curCal(), sw = $('#switcher');
+    const shown = isAll() ? S.cals : isSome() ? somePicked() : cur ? [cur] : [];
+    const name = isAll() ? 'すべて' : isSome() ? joinNames(shown) : cur ? cur.name : 'カレンダーを作る';
+    $('#swDots').replaceChildren(...shown.slice(0, 4).map(c => h('i', { style: cvar(c.color) })));
+    $('#swName').textContent = name;
+    sw.setAttribute('aria-label', cur ? `表示中：${isAll() ? 'すべてのカレンダー' : name}。押すと切り替えられます` : 'カレンダーを作る');
     if (!$('#pickSheet').hidden) renderPickList();
   }
   // 表示中の月にかかっている予定の数（日をまたぐ予定も1件と数える）
@@ -882,10 +900,11 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     }
     for (const c of S.cals) {
       const isCur = !!cur && cur.id === c.id;
-      list.append(h('li', null, h('button', { type: 'button', class: 'cal-opt', 'data-pick': c.id, 'aria-current': isCur ? 'true' : null, style: cvar(c.color) },
+      list.append(h('li', { class: 'pick-row-cal' }, h('button', { type: 'button', class: 'cal-opt', 'data-pick': c.id, 'aria-current': isCur ? 'true' : null, style: cvar(c.color) },
         h('span', { class: 'opt-sw', 'aria-hidden': 'true' }),
         h('span', { class: 'opt-main' }, h('span', { class: 'opt-name' }, c.name), h('span', { class: 'opt-sub' }, `${S.m + 1}月の予定 ${monthCount(c.id)}件`)),
-        isCur ? h('span', { class: 'opt-now' }, '表示中') : null)));
+        isCur ? h('span', { class: 'opt-now' }, '表示中') : null),
+        h('button', { type: 'button', class: 'text-btn cal-edit', 'data-edit': c.id, 'aria-label': `${c.name}の名前・色・並び順を変更` }, '編集')));
     }
     $('#pickNew').hidden = S.cals.length >= MAX_CALS;
     $('#pickEmpty').hidden = S.cals.length > 0;
@@ -896,55 +915,33 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     const hasNotify = [...S.events.values()].some(e => e.notifs.length);
     let msg = '';
     if (S.storeError) msg = '予定を保存できませんでした。iPhoneの空き容量を確認してください。';
-    else if (isIOS() && !isStandalone()) msg = 'いまはSafariで開いています。右上の歯車（設定）にある手順でホーム画面に追加し、ホーム画面のアイコンから使ってください（Safariとアプリでは予定が別々に保存されます）。';
-    else if (S.pushLost && hasNotify) msg = '通知がオフになっていました。右上の歯車（設定）から、通知をもう一度オンにしてください。';
+    else if (isIOS() && !isStandalone()) msg = 'いまはSafariで開いています。右下の「設定」にある手順でホーム画面に追加し、ホーム画面のアイコンから使ってください（Safariとアプリでは予定が別々に保存されます）。';
+    else if (S.pushLost && hasNotify) msg = '通知がオフになっていました。右下の「設定」から、通知をもう一度オンにしてください。';
     else if (S.syncError && hasNotify) msg = '通知の予約を通知サーバーに送れていません。電波のある場所でアプリを開き直すと、もう一度送ります。';
     const b = $('#banner');
     b.textContent = msg; b.hidden = !msg;
-    $('#welcome').hidden = !(S.fresh && S.events.size === 0);
   }
 
   function renderCards() {
     const wrap = $('#cards');
-    const frag = document.createDocumentFragment();
     if (!S.cals.length) {
-      frag.append(h('div', { class: 'none' },
+      wrap.replaceChildren(h('div', { class: 'none' },
         h('p', { class: 'none-title' }, 'カレンダーがありません'),
         h('p', null, '用途ごとにカレンダーを作って、予定を分けて管理できます。'),
         h('button', { type: 'button', class: 'btn primary', 'data-act': 'new-cal' }, 'カレンダーを作る')));
-      wrap.replaceChildren(frag);
       return;
     }
+    let card;
     if (isAll() || isSome()) {
-      const some = isSome(), cals = some ? somePicked() : S.cals;
-      const name = some ? joinNames(cals) : 'すべてのカレンダー';
-      const total = cals.reduce((n, c) => n + monthCount(c.id), 0);
-      const card = h('section', { class: 'card', id: some ? 'card-some' : 'card-all', 'data-cal': some ? SOME : ALL, style: '--c:var(--c-gray)', 'aria-label': some ? `選んだカレンダー（${name}）をまとめて表示` : 'すべてのカレンダーをまとめて表示' });
-      card.append(h('div', { class: 'card-head' },
-        h('h2', { class: 'card-title' }, h('i', { class: 'dot', style: multiBg(cals) }), h('span', { class: 'card-name' }, name), h('span', { class: 'card-cnt' }, `${S.m + 1}月 ${total}件`)),
-        h('button', { type: 'button', class: 'icon-btn', 'data-act': 'add', 'aria-label': '予定を追加（入れるカレンダーは追加画面で選べます）' }, icon('plus'))));
-      card.append(h('div', { class: 'legend' },
-        cals.map(c => h('button', { type: 'button', class: 'leg', 'data-pick': c.id, style: cvar(c.color), 'aria-label': `${c.name}（${S.m + 1}月 ${monthCount(c.id)}件）。押すと${c.name}だけを表示` },
-          h('i', { class: 'dot' }), c.name, h('span', { class: 'leg-n', 'aria-hidden': 'true' }, `${monthCount(c.id)}件`))),
-        h('p', { class: 'legend-hint' }, some ? '選んだカレンダーだけを表示しています。選び直すには、上の「切り替え」を押してください。' : '色はカレンダーごとに分かれています。名前を押すと、そのカレンダーだけの表示に切り替わります。')));
-      card.append(h('div', { class: 'dow', 'aria-hidden': 'true' }, WD.map(w => h('span', null, w))));
+      const some = isSome(), name = some ? joinNames(somePicked()) : 'すべてのカレンダー';
+      card = h('section', { class: 'card', id: some ? 'card-some' : 'card-all', 'data-cal': some ? SOME : ALL, 'aria-label': some ? `選んだカレンダー（${name}）` : name });
       card.append(buildGrid(null, some ? S.someIndex : S.allIndex, name));
-      frag.append(card);
-      wrap.replaceChildren(frag);
-      return;
+    } else {
+      const c = curCal();
+      card = h('section', { class: 'card', id: `card-${c.id}`, 'data-cal': c.id, 'aria-label': `${c.name}のカレンダー` });
+      card.append(buildGrid(c, S.index.get(c.id) || new Map()));
     }
-    const c = curCal();
-    const byDate = S.index.get(c.id) || new Map();
-    const n = monthCount(c.id);
-    const card = h('section', { class: 'card', id: `card-${c.id}`, 'data-cal': c.id, style: cvar(c.color), 'aria-label': `${c.name}のカレンダー` });
-    card.append(h('div', { class: 'card-head' },
-      h('h2', { class: 'card-title' }, h('i', { class: 'dot' }), h('span', { class: 'card-name' }, c.name), h('span', { class: 'card-cnt' }, `${S.m + 1}月 ${n}件`)),
-      h('button', { type: 'button', class: 'icon-btn', 'data-act': 'add', 'aria-label': `${c.name}に予定を追加` }, icon('plus')),
-      h('button', { type: 'button', class: 'icon-btn', 'data-act': 'edit', 'aria-label': `${c.name}の名前・色・並び順を変更` }, icon('dots'))));
-    card.append(h('div', { class: 'dow', 'aria-hidden': 'true' }, WD.map(w => h('span', null, w))));
-    card.append(buildGrid(c, byDate));
-    frag.append(card);
-    wrap.replaceChildren(frag);
+    wrap.replaceChildren(card);
   }
 
   // 1週間の中で、日をまたぐ予定に段（上から何本目か）を割り当てる。同じ予定は週の中で同じ段に並ぶ
@@ -978,7 +975,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     const offset = new Date(S.y, S.m, 1).getDay();
     const dim = new Date(S.y, S.m + 1, 0).getDate();
     const weeks = Math.ceil((offset + dim) / 7);
-    const tk = todayKey(), wide = wideMQ.matches, maxBars = wide ? 4 : 3;
+    const tk = todayKey(), wide = wideMQ.matches, maxBars = wide || window.innerHeight >= 740 ? 4 : 3;
+    grid.style.setProperty('--weeks', String(weeks));
     for (let w = 0; w < weeks; w++) {
       const days = [];
       for (let i = 0; i < 7; i++) days.push(new Date(S.y, S.m, 1 - offset + w * 7 + i));
@@ -996,8 +994,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
           const e = rows[j], ec = e && ((multi ? calById(e.cal) : c) || c);
           if (!ec) { cell.append(h('span', { class: 'evbar gap', 'aria-hidden': 'true' })); continue; }
           const span = lane.has(e.id), head = !span || k === e.date || i === 0;   // 名前は初日と週の始まりにだけ出す
-          const bcls = ['evbar', multi && 'multi', span && k !== e.date && 'cont-l', span && k !== e.last && 'cont-r'].filter(Boolean).join(' ');
-          cell.append(h('span', { class: bcls, style: multi ? cvar(ec.color) : null, 'aria-hidden': 'true' },
+          const bcls = ['evbar', span && k !== e.date && 'cont-l', span && k !== e.last && 'cont-r'].filter(Boolean).join(' ');
+          cell.append(h('span', { class: bcls, style: cvar(ec.color), 'aria-hidden': 'true' },
             head && wide && !e.allDay && k === e.date ? h('span', { class: 'bar-t' }, e.start) : null, head ? (e.title || ec.name) : null));
         }
         const hidden = rows.slice(show).filter(Boolean).length;
@@ -1079,7 +1077,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     render();
     if (!ok) { toast(SAVE_FAIL, 5200); return; }
     const remind = ev.notifs.length > 0 && !pushOn();
-    toast(remind ? '保存しました。通知を受け取るには、歯車（設定）から通知をオンにしてください' : '保存しました', remind ? 4200 : 2000);
+    toast(remind ? '保存しました。通知を受け取るには、右下の「設定」から通知をオンにしてください' : '保存しました', remind ? 4200 : 2000);
     scheduleSync();
   }
   function deleteEvent(id) {
@@ -1364,7 +1362,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       const ec = calById(e.cal) || c;
       if (!ec) continue;
       const time = timeCol(e, date).map(s => h('span', null, s));
-      list.append(h('li', null, h('button', { type: 'button', class: multi ? 'ev multi' : 'ev', 'data-id': e.id, style: multi ? cvar(ec.color) : null },
+      list.append(h('li', null, h('button', { type: 'button', class: multi ? 'ev multi' : 'ev', 'data-id': e.id, style: cvar(ec.color) },
         h('span', { class: 'ev-time' }, time),
         h('span', { class: 'ev-main' },
           multi ? h('span', { class: 'ev-cal', style: cvar(ec.color) }, h('i', { class: 'dot' }), ec.name) : null,
@@ -1551,7 +1549,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       const live = cleanNotifs(formNotifs, draft.allDay, isMulti(draft));
       const t = Date.now(), future = eventReminders({ ...draft, notifs: live }).filter(x => x.at > t).length;
       if (!future) msg = '今の設定では、これから届く通知はありません。';
-      else if (!pushOn()) msg = `通知を受け取るには、右上の歯車（設定）から通知をオンにしてください（この予定の通知：${future}回）。`;
+      else if (!pushOn()) msg = `通知を受け取るには、右下の「設定」から通知をオンにしてください（この予定の通知：${future}回）。`;
       else msg = `この予定の通知は、これから合わせて${future}回届きます。`;
       if (formNotifs.length >= MAX_NOTIFS) msg += `通知は1つの予定に${MAX_NOTIFS}個までです。`;
     }
@@ -1609,11 +1607,17 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     setMonth(ymYear, Number(b.dataset.m));
     render();
   });
-  $('#switcher').addEventListener('click', () => {
+  function openPick() {
     if (!S.cals.length) { openCalSheet(null); return; }
     draftPick = new Set(somePicked().map(c => c.id));
     renderPickList();
     openSheet('#pickSheet');
+  }
+  $('#switcher').addEventListener('click', openPick);
+  $('#calsBtn').addEventListener('click', openPick);
+  $('#addBtn').addEventListener('click', () => {
+    if (!S.cals.length) { openCalSheet(null); return; }
+    openEventSheet(null, viewCal(), defaultDate());
   });
   $('#pickClose').addEventListener('click', closeSheets);
   $('#pickNew').addEventListener('click', () => openCalSheet(null));
@@ -1624,6 +1628,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       showPicked(ids);
       return;
     }
+    const edit = e.target.closest('[data-edit]');
+    if (edit) { openCalSheet(edit.dataset.edit); return; }
     const b = e.target.closest('[data-pick]');
     if (!b) return;
     const id = b.dataset.pick;
@@ -1638,14 +1644,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   $('#cards').addEventListener('click', e => {
     const cell = e.target.closest('.cell');
     if (cell) { openDay(cell.closest('.card').dataset.cal, cell.dataset.date); return; }
-    const leg = e.target.closest('[data-pick]');
-    if (leg) { selectCal(leg.dataset.pick); return; }
-    const b = e.target.closest('[data-act]');
-    if (!b) return;
-    const card = b.closest('.card'), calId = card ? card.dataset.cal : null;
-    if (b.dataset.act === 'add') openEventSheet(null, calId, defaultDate());
-    else if (b.dataset.act === 'edit') openCalSheet(calId);
-    else if (b.dataset.act === 'new-cal') openCalSheet(null);
+    if (e.target.closest('[data-act="new-cal"]')) openCalSheet(null);
   });
   $('#scrim').addEventListener('click', closeSheets);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#scrim').hidden) closeSheets(); });
