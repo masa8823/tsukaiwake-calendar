@@ -188,6 +188,22 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .pick input:checked+span{background:color-mix(in srgb,var(--c) var(--tint),var(--surface));border-color:var(--c);font-weight:700}
 .pick input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .hint{margin:0;font-size:13px;color:var(--muted)}
+/* 通知の一覧と、通知を追加する枠 */
+.nlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.nitem{display:flex;align-items:center;gap:6px;min-height:50px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.nitem-main{display:grid;flex:1 1 auto;min-width:0}
+.nitem-t{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.nitem-s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nitem.off .nitem-t{color:var(--muted);text-decoration:line-through}
+.nitem.past .nitem-t{color:var(--muted)}
+.nitem .icon-btn svg{width:18px;height:18px}
+.nempty{margin:0;font-size:14px;color:var(--muted)}
+.nadd-btn{justify-self:start}
+.nadd{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--soft) 55%,var(--surface))}
+#nKinds .pick input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.nadd-row{display:flex;flex-wrap:wrap;gap:8px}
+.sheet .nadd-row select,.sheet .nadd-row input{flex:1 1 130px;width:auto}
+.nadd-act{display:flex;justify-content:flex-end;gap:8px}
 .form-err{margin:0;color:var(--danger);font-size:13px;font-weight:500}
 .sheet-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
 .confirm{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--danger) 12%,var(--surface))}
@@ -248,7 +264,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <li>いちばん上の「切り替え」を押すとカレンダーの一覧が出ます。見たいカレンダーを選ぶと、そのカレンダーだけが表示されます。</li>
       <li>一覧のいちばん上の「すべてのカレンダー」を選ぶと、全部の予定を色分けしてまとめて見られます。</li>
       <li>見本として「学校」「バイト」「遊び」を置いています。名前の変更や削除は、カレンダー名の横の「…」からできます。</li>
-      <li>日付をタップすると予定を追加できます。予定ごとに通知の時刻も選べます。</li>
+      <li>日付をタップすると予定を追加できます。予定ごとに通知を複数付けられます（例：1時間前＋1週間前から毎日20時）。</li>
       <li>予定はこのiPhoneの中だけに保存されます。右上の歯車（設定）から、通知の設定とバックアップができます。</li>
     </ul>
   </section>
@@ -320,7 +336,25 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <label class="field tm" for="evEnd"><span>終了時刻</span><input id="evEnd" type="time"></label>
     </div>
     <p class="hint" id="evHint" hidden></p>
-    <label class="field" for="evNotify"><span>通知</span><select id="evNotify"></select></label>
+    <div class="field">
+      <span id="evNotifyLabel">通知</span>
+      <ul class="nlist" id="evNotifs" aria-labelledby="evNotifyLabel"></ul>
+      <p class="nempty" id="evNotifEmpty">なし</p>
+      <button type="button" class="btn ghost sm nadd-btn" id="nAddBtn" aria-expanded="false" aria-controls="nAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>通知を追加</button>
+      <div class="nadd" id="nAdd" role="group" aria-label="通知を追加" hidden>
+        <div class="pick-row" id="nKinds" role="radiogroup" aria-label="通知の種類"></div>
+        <div class="nadd-row">
+          <select id="nMin" aria-label="開始の何分・何時間前"></select>
+          <select id="nDays" aria-label="何日前"></select>
+          <input id="nTime" type="time" aria-label="時刻">
+        </div>
+        <p class="hint" id="nPreview" hidden></p>
+        <div class="nadd-act">
+          <button type="button" class="btn ghost sm" id="nCancel">やめる</button>
+          <button type="button" class="btn primary sm" id="nOk">追加する</button>
+        </div>
+      </div>
+    </div>
     <p class="hint" id="evNotifyHint" hidden></p>
     <label class="field" for="evMemo"><span>メモ</span><textarea id="evMemo" rows="2" maxlength="500" placeholder="場所・持ち物など"></textarea></label>
     <p class="form-err" id="evErr" role="alert" hidden></p>
@@ -421,7 +455,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <button type="button" class="btn ghost sm" id="importNo">やめる</button>
     </div>
   </div>
-  <p class="hint">つかいわけカレンダー アプリ版 1.1</p>
+  <p class="hint">つかいわけカレンダー アプリ版 1.2</p>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -496,39 +530,102 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     return map;
   }
   const holidayName = k => holidaysOf(Number(k.slice(0, 4))).get(k);
-  // 通知の選択肢（予定の開始時刻、または日付を基準にする）
-  const NOTIFY_TIMED = [['', 'なし'], ['at', '開始時刻'], ['m10', '10分前'], ['m30', '30分前'], ['h1', '1時間前'], ['h2', '2時間前'], ['pd20', '前日の20時']];
-  const NOTIFY_ALLDAY = [['', 'なし'], ['d8', '当日の朝8時'], ['pd20', '前日の20時']];
-  const NOTIFY_OFFSET = { at: 0, m10: 10, m30: 30, h1: 60, h2: 120 };
-  function fireAt(e) {
-    if (!e.notify) return null;
-    const { y, m, d } = parseKey(e.date);
-    if (e.notify === 'pd20') return new Date(y, m, d - 1, 20, 0).getTime();
-    if (e.notify === 'd8') return e.allDay ? new Date(y, m, d, 8, 0).getTime() : null;
-    const s = toMin(e.start), off = NOTIFY_OFFSET[e.notify];
-    if (e.allDay || s == null || off == null) return null;
-    return new Date(y, m, d, Math.floor(s / 60), s % 60 - off).getTime();
+  // 通知：1つの予定に10個まで付けられる。種類は4つ
+  //   before：開始の◯分・◯時間前（時刻のある予定だけ）
+  //   day   ：◯日前の◯時（0＝当日）
+  //   daily ：◯日前から毎日◯時（予定が始まるまで。終日の予定は当日も）
+  //   during：期間中は毎日◯時（日付をまたぐ予定の2日目から、終わるまで）
+  const MAX_NOTIFS = 10, NOTIFY_DAYS = 14;
+  const BEFORE_MINS = [0, 5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 360, 720];
+  const HM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+  // 以前の形式（通知は1つだけ・記号で保存）からの読み替え
+  const LEGACY_NOTIFY = new Map([['at', { k: 'before', min: 0 }], ['m10', { k: 'before', min: 10 }], ['m30', { k: 'before', min: 30 }], ['h1', { k: 'before', min: 60 }], ['h2', { k: 'before', min: 120 }], ['pd20', { k: 'day', days: 1, time: '20:00' }], ['d8', { k: 'day', days: 0, time: '08:00' }]]);
+  function cleanNotif(n) {
+    if (!n || typeof n !== 'object') return null;
+    const days = Number(n.days), time = typeof n.time === 'string' && HM_RE.test(n.time) ? n.time : '';
+    if (n.k === 'before') { const min = Number(n.min); return BEFORE_MINS.includes(min) ? { k: 'before', min } : null; }
+    if ((n.k === 'day' || n.k === 'daily') && time && Number.isInteger(days) && days >= (n.k === 'day' ? 0 : 1) && days <= NOTIFY_DAYS) return { k: n.k, days, time };
+    if (n.k === 'during' && time) return { k: 'during', time };
+    return null;
   }
-  // 何日もつづく予定：2日目からは毎朝8時にも通知する（その日の8時より前に終わる日は送らない）
-  const MORNING_H = 8;
-  function morningDays(e) {
-    const out = [];
-    if (!e.notify || e.endDate <= e.date) return out;
-    let endAt = null;
-    if (!e.allDay) { const p = parseKey(e.endDate), t = toMin(e.end) || 0; endAt = new Date(p.y, p.m, p.d, Math.floor(t / 60), t % 60).getTime(); }
-    const n = dayDiff(e.date, e.endDate);
-    for (let i = 1; i <= n; i++) {
-      const day = addDays(e.date, i), p = parseKey(day), at = new Date(p.y, p.m, p.d, MORNING_H, 0).getTime();
-      if (endAt != null && endAt <= at) break;
-      out.push({ n: i + 1, day, at });
+  const notifKey = n => [n.k, n.min, n.days, n.time].join('|');
+  const N_RANK = { daily: 0, day: 1, before: 2, during: 3 };
+  // 並び順：早く届くものから（毎日 → ◯日前 → ◯分前 → 期間中）
+  const notifOrder = (a, b) => (N_RANK[a.k] - N_RANK[b.k]) || ((b.days || 0) - (a.days || 0)) || ((b.min || 0) - (a.min || 0)) || cmp(a.time || '', b.time || '');
+  // その予定で使える通知だけを残す（終日なら「◯分前」は使えない。1日だけの予定なら「期間中」は使えない）
+  function cleanNotifs(list, allDay, multi) {
+    const out = [], seen = new Set();
+    for (const x of Array.isArray(list) ? list : []) {
+      const n = cleanNotif(x);
+      if (!n || (n.k === 'before' && allDay) || (n.k === 'during' && !multi) || seen.has(notifKey(n))) continue;
+      seen.add(notifKey(n));
+      out.push(n);
+      if (out.length >= MAX_NOTIFS) break;
+    }
+    return out.sort(notifOrder);
+  }
+  const fmtDur = min => (min < 60 ? `${min}分` : `${Math.floor(min / 60)}時間${min % 60 ? `${min % 60}分` : ''}`);
+  const daysWord = d => (d === 0 ? '当日' : d === 1 ? '前日' : `${d}日前`);
+  function notifText(n) {
+    if (n.k === 'before') return n.min ? `${fmtDur(n.min)}前` : '開始時刻';
+    if (n.k === 'day') return `${daysWord(n.days)}の ${n.time}`;
+    if (n.k === 'daily') return `${daysWord(n.days)}から毎日 ${n.time}`;
+    return `期間中は毎日 ${n.time}`;
+  }
+  const atOf = (k, hm) => { const p = parseKey(k), t = toMin(hm) || 0; return new Date(p.y, p.m, p.d, Math.floor(t / 60), t % 60).getTime(); };
+  const keyOfMs = ms => { const d = new Date(ms); return keyOf(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const fmtAt = ms => { const d = new Date(ms); return `${dayLabel(keyOfMs(ms))} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const startAtOf = e => atOf(e.date, e.allDay ? '00:00' : e.start);
+  const endAtOf = e => (e.allDay ? atOf(addDays(e.endDate, 1), '00:00') : atOf(e.endDate, e.end));
+  const leftWord = i => (i === 0 ? '今日' : i === 1 ? '明日' : `あと${i}日`);
+  // 1つの通知の設定から、実際に届く時刻の一覧を作る（tag：通知のタイトルに添える言葉、day：通知から開く日）
+  function notifTimes(e, n) {
+    const out = [], s = startAtOf(e), end = endAtOf(e);
+    if (n.k === 'before') {
+      if (e.allDay) return out;
+      const at = s - n.min * 60000, diff = dayDiff(keyOfMs(at), e.date);
+      out.push({ at, tag: diff > 0 ? leftWord(diff) : '', day: e.date });
+    } else if (n.k === 'day') {
+      const at = atOf(addDays(e.date, -n.days), n.time);
+      if (at < end) out.push({ at, tag: leftWord(n.days), day: e.date });
+    } else if (n.k === 'daily') {
+      for (let i = n.days; i >= 0; i--) {
+        const at = atOf(addDays(e.date, -i), n.time);
+        if (at < (e.allDay ? end : s)) out.push({ at, tag: leftWord(i), day: e.date });
+      }
+    } else if (n.k === 'during') {
+      const len = dayDiff(e.date, e.endDate);
+      for (let i = 1; i <= len; i++) {
+        const day = addDays(e.date, i), at = atOf(day, n.time);
+        if (at >= end) break;
+        out.push({ at, tag: `${i + 1}日目`, day });
+      }
     }
     return out;
   }
-  const notifyLabel = e => ((e.allDay ? NOTIFY_ALLDAY : NOTIFY_TIMED).find(o => o[0] === e.notify) || ['', ''])[1] + (morningDays(e).length ? `（2日目からは毎朝${MORNING_H}時にも）` : '');
+  // 予定のすべての通知（同じ時刻に重なったものは1つにまとめる）
+  function eventReminders(e) {
+    const byAt = new Map();
+    for (const n of e.notifs) for (const x of notifTimes(e, n)) if (!byAt.has(x.at)) byAt.set(x.at, x);
+    return [...byAt.values()].sort((a, b) => a.at - b.at);
+  }
+  const mdLabel = k => { const p = parseKey(k); return `${p.m + 1}月${p.d}日`; };
+  // 入力画面に出す「いつ届くか」の説明（off：この予定では使えない／届かない設定）
+  function describeNotif(e, n) {
+    if (n.k === 'before' && e.allDay) return { off: true, text: '終日の予定では使えないため、保存されません' };
+    if (n.k === 'during' && e.endDate <= e.date) return { off: true, text: '日付をまたぐ予定ではないため、保存されません' };
+    const times = notifTimes(e, n);
+    if (!times.length) return { off: true, text: n.k === 'during' ? `2日目の${n.time}より前に予定が終わるため、届きません` : '予定が終わったあとの時刻のため、届きません' };
+    const future = times.filter(x => x.at > Date.now()).length;
+    if (!future) return { past: true, text: '時刻が過ぎているため、届きません' };
+    if (times.length === 1) return { text: fmtAt(times[0].at) };
+    return { text: `${mdLabel(keyOfMs(times[0].at))}〜${mdLabel(keyOfMs(times[times.length - 1].at))}の${times.length}回` + (future < times.length ? `（これから${future}回）` : '') };
+  }
   const ICONS = {
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   };
 
   const $ = s => document.querySelector(s);
@@ -542,7 +639,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const cloneCals = list => list.map(c => ({ ...c }));
   const stripCal = c => ({ id: c.id, name: String(c.name).slice(0, 16), color: c.color });
-  const stripEv = e => ({ id: e.id, cal: e.cal, title: e.title, date: e.date, endDate: e.endDate, allDay: e.allDay, start: e.start, end: e.end, memo: e.memo, notify: e.notify, updatedAt: e.updatedAt });
+  const stripEv = e => ({ id: e.id, cal: e.cal, title: e.title, date: e.date, endDate: e.endDate, allDay: e.allDay, start: e.start, end: e.end, memo: e.memo, notifs: e.notifs.map(n => ({ ...n })), updatedAt: e.updatedAt });
   const wideMQ = window.matchMedia('(min-width: 880px)');
   const finePointer = () => window.matchMedia('(pointer: fine)').matches;
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -555,7 +652,6 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     const start = toMin(d.start) != null ? String(d.start).slice(0, 5) : '';
     const end = toMin(d.end) != null ? String(d.end).slice(0, 5) : '';
     const allDay = !!d.allDay || !start || !end;
-    const notify = String(d.notify || '');
     // 終了日：ない（以前の予定）か開始日より前なら開始日。同じ日で終了時刻が開始より前なら翌日（翌朝までの予定）
     let endDate = typeof d.endDate === 'string' && DATE_RE.test(d.endDate) && d.endDate > d.date ? d.endDate : d.date;
     if (!allDay && endDate === d.date && toMin(end) < toMin(start)) endDate = addDays(d.date, 1);
@@ -564,8 +660,14 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       id, cal: String(d.cal || ''), title: String(d.title || '').slice(0, 60), date: d.date, endDate, allDay,
       start: allDay ? '' : start, end: allDay ? '' : end,
       memo: String(d.memo || '').slice(0, 500), updatedAt: Number(d.updatedAt) || 0,
-      notify: (allDay ? NOTIFY_ALLDAY : NOTIFY_TIMED).some(o => o[0] === notify) ? notify : '',
     };
+    // 通知：以前の形式（notify に1つだけ）は読み替える。日付をまたぐ予定なら、以前と同じく「期間中は毎日8時」も付ける
+    let list = d.notifs;
+    if (!Array.isArray(list)) {
+      const old = LEGACY_NOTIFY.get(String(d.notify || ''));
+      list = old ? [old, ...(endDate > d.date ? [{ k: 'during', time: '08:00' }] : [])] : [];
+    }
+    ev.notifs = cleanNotifs(list, allDay, endDate > d.date);
     ev.last = lastDay(ev);   // マスに出す最後の日（保存はしない）
     return ev;
   }
@@ -733,7 +835,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   }
 
   function renderBanner() {
-    const hasNotify = [...S.events.values()].some(e => e.notify);
+    const hasNotify = [...S.events.values()].some(e => e.notifs.length);
     let msg = '';
     if (S.storeError) msg = '予定を保存できませんでした。iPhoneの空き容量を確認してください。';
     else if (isIOS() && !isStandalone()) msg = 'いまはSafariで開いています。右上の歯車（設定）にある手順でホーム画面に追加し、ホーム画面のアイコンから使ってください（Safariとアプリでは予定が別々に保存されます）。';
@@ -898,11 +1000,13 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   }
   const SAVE_FAIL = '保存できませんでした。iPhoneの空き容量を確認してください。';
   function saveEvent(id, data) {
-    S.events.set(id, cleanEv(id, data));
+    const ev = cleanEv(id, data);
+    S.events.set(id, ev);
     const ok = persist();
     render();
     if (!ok) { toast(SAVE_FAIL, 5200); return; }
-    toast(data.notify && !pushOn() ? '保存しました。通知を受け取るには、歯車（設定）から通知をオンにしてください' : '保存しました', data.notify && !pushOn() ? 4200 : 2000);
+    const remind = ev.notifs.length > 0 && !pushOn();
+    toast(remind ? '保存しました。通知を受け取るには、歯車（設定）から通知をオンにしてください' : '保存しました', remind ? 4200 : 2000);
     scheduleSync();
   }
   function deleteEvent(id) {
@@ -929,19 +1033,26 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   };
   const pushOn = () => !!(PUSH.url && PUSH.sid);
   let swReg = null, syncTimer = 0, syncing = false, syncAgain = false;
-  function buildReminders() {
+  // 通知サーバーが1台あたりに預かれる数。多いときは近い順に送り、残りはアプリを開いたときに順に送る
+  const SEND_LIMIT = 300;
+  function collectReminders() {
     const t = Date.now(), out = [];
+    let i = 0;
     for (const e of S.events.values()) {
+      i++;
       const c = calById(e.cal);
-      if (!c || !e.notify) continue;
-      const title = e.title || c.name, body = `${c.name}｜${spanLabel(e)}`, at = fireAt(e);
-      if (at != null && at > t) out.push({ id: e.id, at, title, body, url: `./?date=${e.date}` });
-      // 2日目からの毎朝の通知（IDは「予定のID_d2」の形。通知サーバーのIDの決まり（80文字まで）に収める）
-      if (e.id.length <= 76) for (const x of morningDays(e)) if (x.at > t) out.push({ id: `${e.id}_d${x.n}`, at: x.at, title: `${title}（${x.n}日目）`, body, url: `./?date=${x.day}` });
+      if (!c || !e.notifs.length) continue;
+      const title = e.title || c.name, body = `${c.name}｜${spanLabel(e)}`;
+      // IDは「予定のID_届く時刻（分）」。通知サーバーのIDの決まり（英数字と _ - で80文字まで）に収める
+      const base = e.id.length <= 73 ? e.id : `e${i}`;
+      for (const x of eventReminders(e)) {
+        if (x.at <= t) continue;
+        out.push({ id: `${base}_${Math.round(x.at / 60000).toString(36)}`, at: x.at, title: x.tag ? `${title}（${x.tag}）` : title, body, url: `./?date=${x.day}` });
+      }
     }
-    out.sort((a, b) => a.at - b.at);
-    return out.slice(0, 300);
+    return out.sort((a, b) => a.at - b.at);
   }
+  const buildReminders = () => collectReminders().slice(0, SEND_LIMIT);
   function scheduleSync(delay) {
     if (!pushOn()) return;
     clearTimeout(syncTimer);
@@ -985,8 +1096,9 @@ button{font:inherit;color:inherit;touch-action:manipulation}
         ? 'Safariのままでは通知を使えません。上の手順でホーム画面に追加し、ホーム画面のアイコンから開いてください。'
         : 'このブラウザは通知に対応していません。iPhoneでは、iOS 16.4以降でホーム画面に追加したアプリから使えます。';
     } else if (on) {
-      const synced = Number(LS.get('pushSynced')) || 0;
-      status = `通知はオンです。予約中の通知：${buildReminders().length}件` + (S.syncError ? '（サーバーにまだ送れていません）' : synced ? `（${fmtStamp(synced)} にサーバーへ送信済み）` : '');
+      const synced = Number(LS.get('pushSynced')) || 0, total = collectReminders().length;
+      status = `通知はオンです。予約中の通知：${total}件` + (S.syncError ? '（サーバーにまだ送れていません）' : synced ? `（${fmtStamp(synced)} にサーバーへ送信済み）` : '')
+        + (total > SEND_LIMIT ? `。通知サーバーには近い順に${SEND_LIMIT}件を預けています。残りは、日が近づいてからアプリを開いたときに送ります。` : '');
     } else if (Notification.permission === 'denied') {
       status = '通知が許可されていません。iPhoneの「設定」→「通知」→「つかいわけ」で通知を許可してから、もう一度お試しください。';
     } else if (PUSH.key) {
@@ -1184,7 +1296,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
           multi ? h('span', { class: 'ev-cal', style: cvar(ec.color) }, h('i', { class: 'dot' }), ec.name) : null,
           h('span', { class: 'ev-title' }, e.title || ec.name),
           e.endDate !== e.date ? h('span', { class: 'ev-span' }, spanLabel(e)) : null,
-          e.notify ? h('span', { class: 'ev-notify' }, `通知：${notifyLabel(e)}`) : null,
+          e.notifs.length ? h('span', { class: 'ev-notify' }, `通知：${e.notifs.map(notifText).join('、')}`) : null,
           e.memo ? h('span', { class: 'ev-memo' }, e.memo) : null))));
     }
   }
@@ -1200,13 +1312,101 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     const best = lastOf(calId, false);
     return best ? { start: best.start, end: best.end } : { start: '10:00', end: '12:00' };
   }
-  const lastNotify = (calId, allDay) => { const b = lastOf(calId, allDay); return b ? b.notify : ''; };
-  function renderNotifyOptions(allDay, value) {
-    const sel = $('#evNotify'), opts = allDay ? NOTIFY_ALLDAY : NOTIFY_TIMED;
-    let v = value || '';
-    if (!opts.some(o => o[0] === v)) v = allDay ? 'd8' : 'h1';
-    sel.replaceChildren(...opts.map(([k, label]) => h('option', { value: k }, label)));
-    sel.value = v;
+  // 新しい予定の通知は、同じカレンダーで最後に入れた予定（終日かどうかも同じもの）にならう。「期間中」は日付で決まるので引き継がない
+  const lastNotifs = (calId, allDay) => { const b = lastOf(calId, allDay); return b ? b.notifs.filter(n => n.k !== 'during').map(n => ({ ...n })) : []; };
+
+  /* 通知の入力（formNotifs：入力中の通知の一覧） */
+  let formNotifs = [], duringAuto = false, duringDismissed = false, nKind = 'before', nKindsSig = '', nTimeTouched = false;
+  const N_KINDS = [['before', '開始の◯分・時間前'], ['day', '◯日前の◯時'], ['daily', '◯日前から毎日'], ['during', '期間中は毎日']];
+  const DURING_DEFAULT = { k: 'during', time: '08:00' };
+  const isMulti = d => !!d && d.endDate > d.date;
+  // 日付をまたぐ予定に通知を付けたら、「期間中は毎日8時」も付けておく（自分で外したら、その予定ではもう付けない）
+  function autoDuring(draft) {
+    const i = formNotifs.findIndex(n => n.k === 'during'), others = formNotifs.some(n => n.k !== 'during');
+    const useful = isMulti(draft) && notifTimes(draft, DURING_DEFAULT).length > 0;
+    if (i < 0 && useful && others && !duringDismissed && formNotifs.length < MAX_NOTIFS) {
+      formNotifs.push({ ...DURING_DEFAULT }); formNotifs.sort(notifOrder); duringAuto = true;
+    } else if (i >= 0 && duringAuto && (!useful || !others)) {
+      formNotifs.splice(i, 1); duringAuto = false;
+    }
+  }
+  function renderNotifList(draft) {
+    const open = !$('#nAdd').hidden;
+    $('#evNotifs').replaceChildren(...formNotifs.map((n, i) => {
+      const d = draft ? describeNotif(draft, n) : { text: '' }, label = notifText(n);
+      return h('li', { class: 'nitem' + (d.off ? ' off' : d.past ? ' past' : '') },
+        h('span', { class: 'nitem-main' }, h('span', { class: 'nitem-t' }, label), d.text ? h('span', { class: 'nitem-s' }, d.text) : null),
+        h('button', { type: 'button', class: 'icon-btn', 'data-rm': String(i), 'aria-label': `「${label}」の通知を外す` }, icon('x')));
+    }));
+    $('#evNotifs').hidden = !formNotifs.length;
+    $('#evNotifEmpty').hidden = formNotifs.length > 0 || open;
+    $('#nAddBtn').hidden = open;
+    $('#nAddBtn').disabled = formNotifs.length >= MAX_NOTIFS;
+    $('#nAddBtn').setAttribute('aria-expanded', String(open));
+  }
+  const daysOptLabel = (kind, d) => (kind === 'daily' ? `${daysWord(d)}から` : daysWord(d));
+  // いまの予定で使える種類（終日なら「◯分前」なし、日付をまたがないなら「期間中」なし）
+  const kindsFor = draft => N_KINDS.filter(([k]) => !(k === 'before' && (draft ? draft.allDay : $('#evAllDay').checked)) && !(k === 'during' && !isMulti(draft)));
+  function candidateNotif() {
+    if (nKind === 'before') return cleanNotif({ k: 'before', min: Number($('#nMin').value) });
+    if (nKind === 'during') return cleanNotif({ k: 'during', time: $('#nTime').value });
+    return cleanNotif({ k: nKind, days: Number($('#nDays').value), time: $('#nTime').value });
+  }
+  function renderNotifAdd(reset) {
+    const draft = draftEv(), kinds = kindsFor(draft), sig = kinds.map(k => k[0]).join();
+    if (!kinds.some(([k]) => k === nKind)) { nKind = kinds[0][0]; reset = true; }
+    if (sig !== nKindsSig) {
+      nKindsSig = sig;
+      $('#nKinds').replaceChildren(...kinds.map(([k, label]) => h('label', { class: 'pick', style: '--c:var(--c-gray)' },
+        h('input', { type: 'radio', name: 'nKind', id: `nKind-${k}`, value: k }), h('span', null, label))));
+    }
+    for (const r of document.querySelectorAll('input[name="nKind"]')) r.checked = r.value === nKind;
+    const days = $('#nDays');
+    if (reset) {
+      const lo = nKind === 'daily' ? 1 : 0;
+      days.replaceChildren(...Array.from({ length: NOTIFY_DAYS - lo + 1 }, (_, j) => h('option', { value: String(lo + j) }, daysOptLabel(nKind, lo + j))));
+      days.value = nKind === 'daily' ? '7' : '1';
+      if (!nTimeTouched) $('#nTime').value = nKind === 'during' ? '08:00' : '20:00';
+    }
+    $('#nMin').hidden = nKind !== 'before';
+    days.hidden = nKind !== 'day' && nKind !== 'daily';
+    $('#nTime').hidden = nKind === 'before';
+    previewNotif(draft);
+  }
+  function previewNotif(draft) {
+    const n = candidateNotif(), dup = !!n && formNotifs.some(x => notifKey(x) === notifKey(n));
+    let msg = '';
+    if (!n) msg = '時刻を選んでください。';
+    else if (dup) msg = 'この通知はもう付いています。';
+    else if (draft) { const d = describeNotif(draft, n); msg = d.off || d.past ? `${d.text}。` : `届く日時：${d.text}`; }
+    const p = $('#nPreview');
+    p.textContent = msg; p.hidden = !msg;
+    $('#nOk').disabled = !n || dup;
+  }
+  function openNotifAdd() {
+    const draft = draftEv();
+    nKind = (draft ? draft.allDay : $('#evAllDay').checked) ? 'day' : 'before';
+    nTimeTouched = false;
+    $('#nMin').value = '60';
+    $('#nAdd').hidden = false;
+    renderNotifList(draft);
+    renderNotifAdd(true);
+    const r = $(`#nKind-${nKind}`);
+    if (r) r.focus();
+  }
+  function closeNotifAdd(focus) {
+    $('#nAdd').hidden = true;
+    renderNotifList(draftEv());
+    if (focus) $('#nAddBtn').focus();
+  }
+  // 選んでいる通知を一覧に加える（加えられないときは false）
+  function addCandidate() {
+    const n = candidateNotif();
+    if (!n || formNotifs.length >= MAX_NOTIFS || formNotifs.some(x => notifKey(x) === notifKey(n))) return false;
+    formNotifs.push(n); formNotifs.sort(notifOrder);
+    if (n.k === 'during') duringAuto = false;   // 自分で付けたものは、自動では外さない
+    notifyTouched = true;
+    return true;
   }
   function renderPick(selId) {
     const box = $('#evCalPick');
@@ -1235,7 +1435,11 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     const tm = ev && !ev.allDay ? ev : lastTimes(cid);
     $('#evStart').value = tm.start || '10:00';
     $('#evEnd').value = tm.end || '12:00';
-    renderNotifyOptions(allDay, ev ? ev.notify : lastNotify(cid, allDay));
+    formNotifs = ev ? ev.notifs.map(n => ({ ...n })) : lastNotifs(cid, allDay);
+    duringAuto = false;
+    // 日付をまたぐ予定で「期間中」を外して保存していたら、開き直しても付け直さない
+    duringDismissed = !!ev && isMulti(ev) && ev.notifs.length > 0 && !ev.notifs.some(n => n.k === 'during');
+    $('#nAdd').hidden = true;
     $('#evMemo').value = ev ? ev.memo : '';
     $('#evDelete').hidden = !ev; $('#evCopy').hidden = !ev;
     $('#evConfirm').hidden = true; $('#evActions').hidden = false; $('#evErr').hidden = true;
@@ -1246,7 +1450,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   function draftEv() {
     const date = $('#evDate').value;
     if (!DATE_RE.test(date)) return null;
-    return cleanEv('draft', { date, endDate: $('#evEndDate').value, allDay: $('#evAllDay').checked, start: $('#evStart').value, end: $('#evEnd').value, notify: $('#evNotify').value });
+    return cleanEv('draft', { date, endDate: $('#evEndDate').value, allDay: $('#evAllDay').checked, start: $('#evStart').value, end: $('#evEnd').value, notifs: formNotifs });
   }
   function syncForm() {
     const allDay = $('#evAllDay').checked;
@@ -1264,15 +1468,20 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     }
     const hint = $('#evHint');
     hint.textContent = tip; hint.hidden = !tip;
-    const nh = $('#evNotifyHint');
+    // 通知
+    autoDuring(draft);
+    renderNotifList(draft);
+    if (!$('#nAdd').hidden) renderNotifAdd(false);
     let msg = '';
-    if (draft && draft.notify) {
-      const t = Date.now(), at = fireAt(draft), mornings = morningDays(draft), later = mornings.some(x => x.at > t);
-      if (at != null && at <= t && !later) msg = 'この通知の時刻はもう過ぎているため、通知は届きません。';
-      else if (!pushOn()) msg = '通知を受け取るには、右上の歯車（設定）から通知をオンにしてください。';
-      else if (at != null && at <= t) msg = `最初の通知の時刻は過ぎています。これから来る日の朝${MORNING_H}時の通知は届きます。`;
-      else if (mornings.length) msg = `2日目からは、毎朝${MORNING_H}時にも通知します。`;
+    if (draft && formNotifs.length) {
+      const live = cleanNotifs(formNotifs, draft.allDay, isMulti(draft));
+      const t = Date.now(), future = eventReminders({ ...draft, notifs: live }).filter(x => x.at > t).length;
+      if (!future) msg = '今の設定では、これから届く通知はありません。';
+      else if (!pushOn()) msg = `通知を受け取るには、右上の歯車（設定）から通知をオンにしてください（この予定の通知：${future}回）。`;
+      else msg = `この予定の通知は、これから合わせて${future}回届きます。`;
+      if (formNotifs.length >= MAX_NOTIFS) msg += `通知は1つの予定に${MAX_NOTIFS}個までです。`;
     }
+    const nh = $('#evNotifyHint');
     nh.textContent = msg; nh.hidden = !msg;
   }
 
@@ -1382,7 +1591,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   for (const id of ['#evClose', '#evCancel']) $(id).addEventListener('click', closeSheets);
   $('#evCalPick').addEventListener('change', () => {
     if (!editingId && !timesTouched) { const t = lastTimes(pickedCal().id); $('#evStart').value = t.start; $('#evEnd').value = t.end; }
-    if (!editingId && !notifyTouched) renderNotifyOptions($('#evAllDay').checked, lastNotify(pickedCal().id, $('#evAllDay').checked));
+    if (!editingId && !notifyTouched) { formNotifs = lastNotifs(pickedCal().id, $('#evAllDay').checked); duringAuto = false; }
     syncForm();
   });
   for (const id of ['#evStart', '#evEnd']) $(id).addEventListener('input', () => { timesTouched = true; syncForm(); });
@@ -1397,8 +1606,37 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     syncForm();
   });
   $('#evEndDate').addEventListener('input', syncForm);
-  $('#evNotify').addEventListener('change', () => { notifyTouched = true; syncForm(); });
-  $('#evAllDay').addEventListener('change', () => { renderNotifyOptions($('#evAllDay').checked, $('#evNotify').value); syncForm(); });
+  $('#evAllDay').addEventListener('change', () => {
+    if (!editingId && !notifyTouched) { formNotifs = lastNotifs(pickedCal().id, $('#evAllDay').checked); duringAuto = false; }
+    syncForm();
+  });
+  // 通知の一覧と追加
+  $('#evNotifs').addEventListener('click', e => {
+    const b = e.target.closest('[data-rm]');
+    if (!b) return;
+    const n = formNotifs[Number(b.dataset.rm)];
+    if (!n) return;
+    formNotifs.splice(formNotifs.indexOf(n), 1);
+    if (n.k === 'during') { duringDismissed = true; duringAuto = false; }
+    notifyTouched = true;
+    syncForm();
+    // 消したボタンの代わりに、残っている通知か「通知を追加」に移る
+    const next = $('#evNotifs [data-rm]') || ($('#nAddBtn').hidden ? null : $('#nAddBtn'));
+    if (next) next.focus();
+  });
+  $('#nAddBtn').addEventListener('click', openNotifAdd);
+  $('#nCancel').addEventListener('click', () => closeNotifAdd(true));
+  $('#nOk').addEventListener('click', () => { if (addCandidate()) { closeNotifAdd(true); syncForm(); } });
+  $('#nKinds').addEventListener('change', e => { if (e.target.name === 'nKind') { nKind = e.target.value; renderNotifAdd(true); } });
+  $('#nMin').addEventListener('change', () => previewNotif(draftEv()));
+  $('#nDays').addEventListener('change', () => {
+    if (nKind === 'day' && !nTimeTouched) $('#nTime').value = $('#nDays').value === '0' ? '08:00' : '20:00';
+    previewNotif(draftEv());
+  });
+  $('#nTime').addEventListener('input', () => { nTimeTouched = true; previewNotif(draftEv()); });
+  // 追加の枠の中で Enter を押したときは、予定の保存ではなく「追加する」にする
+  $('#nAdd').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('#nOk').click(); } });
+  for (const m of BEFORE_MINS) $('#nMin').append(h('option', { value: String(m) }, m ? `${fmtDur(m)}前` : '開始時刻'));
   $('#evDelete').addEventListener('click', () => { $('#evConfirm').hidden = false; $('#evActions').hidden = true; $('#evConfirmNo').focus(); });
   $('#evConfirmNo').addEventListener('click', () => { $('#evConfirm').hidden = true; $('#evActions').hidden = false; });
   $('#evConfirmYes').addEventListener('click', () => { const id = editingId; closeSheets(); if (id) deleteEvent(id); });
@@ -1411,6 +1649,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   $('#evForm').addEventListener('submit', e => {
     e.preventDefault();
     const err = msg => { const p = $('#evErr'); p.textContent = msg; p.hidden = false; };
+    // 通知を追加する枠を開いたまま保存したときは、選んでいた通知も加える（「追加する」の押し忘れ）
+    if (!$('#nAdd').hidden) { addCandidate(); closeNotifAdd(false); syncForm(); }
     const cal = pickedCal(), date = $('#evDate').value, endDate = $('#evEndDate').value, allDay = $('#evAllDay').checked;
     const start = $('#evStart').value, end = $('#evEnd').value;
     if (!cal) return err('カレンダーを選んでください。');
@@ -1424,7 +1664,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     const data = {
       cal: cal.id, title: $('#evTitle').value.trim().slice(0, 60), date, endDate, allDay,
       start: allDay ? '' : start, end: allDay ? '' : end,
-      memo: $('#evMemo').value.trim().slice(0, 500), notify: $('#evNotify').value, updatedAt: Date.now(),
+      memo: $('#evMemo').value.trim().slice(0, 500), notifs: formNotifs.map(n => ({ ...n })), updatedAt: Date.now(),
     };
     const id = editingId || newId();
     closeSheets();
