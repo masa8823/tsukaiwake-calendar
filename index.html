@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>つかいわけカレンダー</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="つかいわけ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11131A" media="(prefers-color-scheme: dark)">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --bg:#F3F4F8; --surface:#FFFFFF; --ink:#191D2B; --muted:#5E657A; --line:#DCE0EA; --soft:#E8EBF2;
+  --accent:#191D2B; --on-accent:#FFFFFF; --sun:#C93434; --sat:#2A5CC2; --danger:#BF332C;
+  --scrim:rgba(17,19,28,.45); --shadow:rgba(17,19,28,.18); --tint:18%; --head-tint:13%;
+  --c-orange:#DB6A1C; --c-pink:#D03B82; --c-blue:#3063D5; --c-green:#279352; --c-purple:#744ECD; --c-teal:#0F8E88; --c-yellow:#B58900; --c-gray:#6A7083;
+  --font-body:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+  --font-num:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#11131A; --surface:#1A1D27; --ink:#ECEEF4; --muted:#9DA3B5; --line:#2B2F3D; --soft:#242836;
+    --accent:#ECEEF4; --on-accent:#11131A; --sun:#FF7F7F; --sat:#88AAFF; --danger:#FF7B71;
+    --scrim:rgba(0,0,0,.6); --shadow:rgba(0,0,0,.5); --tint:30%; --head-tint:20%;
+    --c-orange:#FF9550; --c-pink:#FF73B2; --c-blue:#739AFF; --c-green:#56C986; --c-purple:#AA8CFF; --c-teal:#40C9C0; --c-yellow:#E8BE2E; --c-gray:#A0A6B8;
+    color-scheme:dark;
+  }
+}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.locked{overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:12;background:var(--bg)}
+button{font:inherit;color:inherit;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1 1 auto}
+.inner{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* header */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar-inner{padding-block:10px 4px}
+.bar-row{display:flex;align-items:center;gap:2px;min-height:48px}
+.month{display:flex;align-items:baseline;gap:2px;margin:0;font-size:inherit;font-weight:700}
+.mt-y{font-family:var(--font-num);font-size:13px;font-weight:500;color:var(--muted);margin-right:6px}
+.mt-m{font-family:var(--font-num);font-size:32px;line-height:1;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.mt-u{font-size:15px}
+.icon-btn{appearance:none;-webkit-appearance:none;border:0;background:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);flex:none;padding:0}
+.icon-btn svg{width:22px;height:22px}
+.icon-btn:disabled{opacity:.3;cursor:default}
+@media (hover:hover){.icon-btn:not(:disabled):hover{background:var(--soft)}}
+.switcher{appearance:none;-webkit-appearance:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:8px 10px 8px 14px;border-radius:14px;border:1.5px solid var(--c,var(--line));background:color-mix(in srgb,var(--c,var(--soft)) var(--head-tint),var(--surface));color:var(--ink);text-align:left;cursor:pointer}
+.sw-now{display:grid;min-width:0}
+.sw-cap{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.04em}
+.sw-name{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;line-height:1.35;min-width:0}
+.sw-name .dot{width:12px;height:12px}
+#swName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw-go{flex:none;display:inline-flex;align-items:center;gap:4px;padding:7px 10px 7px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;font-weight:700}
+.sw-go svg{width:16px;height:16px}
+@media (hover:hover){.switcher:hover .sw-go{background:var(--soft)}}
+.month-btn{appearance:none;-webkit-appearance:none;border:0;background:none;margin-left:-6px;padding:4px 8px 4px 6px;border-radius:10px;display:flex;align-items:baseline;gap:2px;cursor:pointer;color:var(--ink);font:inherit;font-weight:700}
+.month-btn svg{width:16px;height:16px;align-self:center;color:var(--muted);margin-left:4px}
+@media (hover:hover){.month-btn:hover{background:var(--soft)}}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c,var(--muted));flex:none}
+
+/* pick sheet */
+.pick-list{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:8px}
+.cal-opt{appearance:none;-webkit-appearance:none;width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
+.cal-opt[aria-current="true"]{border:2px solid var(--c);background:color-mix(in srgb,var(--c) var(--head-tint),var(--surface))}
+@media (hover:hover){.cal-opt:not([aria-current="true"]):hover{background:var(--soft)}}
+.opt-sw{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none}
+.opt-main{display:grid;flex:1 1 auto;min-width:0}
+.opt-name{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.opt-sub{font-size:12.5px;color:var(--muted)}
+.opt-now{flex:none;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--on-accent)}
+.pick-sep{font-size:12px;font-weight:500;color:var(--muted);padding:8px 2px 0}
+
+/* year/month sheet */
+.ym-year{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 14px}
+.ym-year select{font:inherit;font-size:17px;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;min-width:140px}
+.ym-months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ym-m{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;min-height:48px;font-size:15px;font-weight:500;cursor:pointer}
+.ym-m.now{border:1.5px solid var(--ink)}
+.ym-m[aria-current="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+@media (hover:hover){.ym-m:not([aria-current="true"]):hover{background:var(--soft)}}
+
+/* main */
+.main{padding-block:14px calc(64px + env(safe-area-inset-bottom,0px));display:grid;gap:16px}
+.banner{margin:0;font-size:13px;line-height:1.6;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--c-yellow) 15%,var(--surface));border:1px solid color-mix(in srgb,var(--c-yellow) 45%,var(--surface))}
+.welcome{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13.5px}
+.welcome p{margin:0;font-weight:700;font-size:14px}
+.welcome ul{margin:6px 0 0;padding-left:1.2em;display:grid;gap:4px}
+.cards{display:grid;gap:16px;width:100%;max-width:860px;margin:0 auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}
+.card-head{display:flex;align-items:center;gap:2px;padding:4px 4px 4px 2px;background:color-mix(in srgb,var(--c) var(--head-tint),var(--surface));border-bottom:1px solid color-mix(in srgb,var(--c) 28%,var(--line))}
+.card-title{margin:0;flex:1 1 auto;min-width:0;font-size:inherit;display:flex;align-items:center;gap:9px;padding:8px 8px}
+.card-name{font-size:16.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.card-cnt{font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.leg{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));background:color-mix(in srgb,var(--c) var(--tint),var(--surface));color:var(--ink);font-size:13px;font-weight:500;cursor:pointer}
+.leg-n{font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+.legend-hint{flex:1 1 100%;margin:0;font-size:11.5px;color:var(--muted)}
+.dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:11px;font-weight:500;text-align:center;color:var(--muted);padding:5px 0;border-bottom:1px solid var(--line)}
+.dow span:first-child{color:var(--sun)}
+.dow span:last-child{color:var(--sat)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);touch-action:pan-y}
+.cell{appearance:none;-webkit-appearance:none;border:0;margin:0;border-radius:0;background:var(--surface);color:var(--ink);text-align:left;padding:3px 2px 4px;min-height:70px;display:flex;flex-direction:column;align-items:stretch;gap:2px;cursor:pointer;min-width:0;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cell:focus-visible{outline-offset:-2px}
+.cell .d{align-self:center;font-family:var(--font-num);font-size:13px;font-weight:500;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums;flex:none}
+.cell.sun .d,.cell.hol .d{color:var(--sun)}
+.cell.sat .d{color:var(--sat)}
+.cell.today .d{background:var(--accent);color:var(--on-accent);font-weight:700}
+.cell.out{background:color-mix(in srgb,var(--soft) 45%,var(--surface))}
+.cell.out .d,.cell.out .evbar,.cell.out .more{opacity:.45}
+@media (hover:hover){.cell:hover{background:var(--soft)}}
+.evbar{display:block;flex:none;font-size:10.5px;line-height:15px;height:15px;padding:0 3px;border-radius:4px;white-space:nowrap;overflow:hidden;background:color-mix(in srgb,var(--c) var(--tint),var(--surface));color:var(--ink)}
+.evbar.multi{box-shadow:inset 3px 0 0 var(--c);padding-left:5px}
+.bar-t{font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--muted);margin-right:4px}
+.more{font-size:10px;line-height:13px;color:var(--muted);padding-left:3px}
+.none{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 20px;display:grid;justify-items:center;gap:8px;text-align:center}
+.none p{margin:0;color:var(--muted);font-size:14px}
+.none .none-title{color:var(--ink);font-weight:700;font-size:16px}
+.foot{margin:0;font-size:11.5px;color:var(--muted)}
+@media (min-width:880px){
+  .cell{min-height:92px;padding:4px 4px 6px}
+  .evbar{font-size:11.5px;line-height:17px;height:17px}
+}
+
+/* buttons */
+.btn{appearance:none;-webkit-appearance:none;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.danger{background:var(--danger);color:var(--on-accent)}
+.btn.text-danger{background:none;color:var(--danger);padding:0 6px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.4;cursor:default}
+.btn svg{width:16px;height:16px}
+
+/* sheets */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border-radius:20px 20px 0 0;z-index:31;box-shadow:0 -10px 30px var(--shadow);padding-top:6px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));animation:sheet-in .22s ease-out}
+.sheet:focus{outline:none}
+@keyframes sheet-in{from{translate:0 28px;opacity:0}}
+@media (min-width:640px){
+  .sheet{bottom:auto;top:6vh;border-radius:20px;max-height:88vh}
+  .grab{display:none}
+}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 6px}
+.sheet-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sheet-head h2{margin:0;font-size:18px;flex:1 1 auto;min-width:0}
+.cal-badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) var(--tint),var(--surface));white-space:nowrap}
+.hol-name{margin:-2px 0 8px;font-size:13px;color:var(--sun);font-weight:500}
+.form{display:grid;gap:14px}
+.field{display:grid;gap:6px;min-width:0}
+.field>span{font-size:12px;font-weight:500;color:var(--muted)}
+.sheet input[type=text],.sheet input[type=url],.sheet input[type=date],.sheet input[type=time],.sheet textarea,.sheet .field select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;width:100%;min-width:0;margin:0}
+.sheet input[type=date],.sheet input[type=time]{-webkit-appearance:none;appearance:none;display:block}
+.sheet input::-webkit-date-and-time-value{text-align:left}
+.sheet textarea{resize:vertical;line-height:1.5}
+.sheet input:focus,.sheet textarea:focus,.sheet select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.time-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:14px;font-weight:500}
+.switch input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s;flex:none}
+.switch input::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px var(--shadow);transition:translate .15s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::before{translate:18px 0}
+.pick-row{display:flex;flex-wrap:wrap;gap:6px}
+.pick{position:relative}
+.pick input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pick span{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13.5px;white-space:nowrap}
+.pick input:checked+span{background:color-mix(in srgb,var(--c) var(--tint),var(--surface));border-color:var(--c);font-weight:700}
+.pick input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.hint{margin:0;font-size:13px;color:var(--muted)}
+.form-err{margin:0;color:var(--danger);font-size:13px;font-weight:500}
+.sheet-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.confirm{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--danger) 12%,var(--surface))}
+.confirm p{margin:0;flex:1 1 100%;font-size:14px;font-weight:500}
+.day-list{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.day-list li+li{border-top:1px solid var(--line)}
+.ev{appearance:none;-webkit-appearance:none;border:0;background:none;width:100%;display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;padding:12px 14px;text-align:left;cursor:pointer;color:var(--ink)}
+.ev.multi{box-shadow:inset 4px 0 0 var(--c)}
+@media (hover:hover){.ev:hover{background:var(--soft)}}
+.ev-time{display:flex;flex-direction:column;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:13.5px;line-height:1.4}
+.ev-time span+span{color:var(--muted)}
+.ev-main{display:grid;gap:2px;min-width:0}
+.ev-title{font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.ev-memo,.ev-notify{font-size:12.5px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.ev-cal{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--muted)}
+.ev-cal .dot{width:8px;height:8px}
+.swatches{display:flex;flex-wrap:wrap;gap:12px;padding:4px 2px}
+.sw{position:relative;width:32px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sw span{display:block;width:100%;height:100%;border-radius:50%;background:var(--c)}
+.sw input:checked+span{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--c)}
+.sw input:focus-visible+span{outline:2px solid var(--accent);outline-offset:5px}
+.order-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.set-sec{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.set-sec:first-of-type{border-top:0;padding-top:4px}
+.set-sec h3{margin:0;font-size:15px}
+.status{margin:0;font-size:14px;line-height:1.6;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.status.on{background:color-mix(in srgb,var(--c-green) 14%,var(--surface))}
+.steps{margin:0;padding-left:1.4em;display:grid;gap:4px;font-size:14px}
+.toast{position:fixed;left:50%;translate:-50% 0;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:40;background:var(--accent);color:var(--on-accent);padding:10px 16px;border-radius:12px;font-size:14px;max-width:min(440px,calc(100% - 32px));width:max-content;box-shadow:0 6px 20px var(--shadow);text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="inner bar-inner">
+    <button type="button" class="switcher" id="switcher" aria-haspopup="dialog">
+      <span class="sw-now"><span class="sw-cap">表示中のカレンダー</span><span class="sw-name"><i class="dot"></i><span id="swName"></span></span></span>
+      <span class="sw-go">切り替え<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+    </button>
+    <div class="bar-row">
+      <h1 class="month" id="monthTitle"><button type="button" class="month-btn" id="monthBtn" aria-haspopup="dialog"></button></h1>
+      <span class="spacer"></span>
+      <button type="button" class="icon-btn" id="prevBtn" aria-label="前の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="btn ghost sm" id="todayBtn">今月</button>
+      <button type="button" class="icon-btn" id="nextBtn" aria-label="次の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="icon-btn" id="setBtn" aria-label="設定（通知・バックアップ）" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main class="inner main">
+  <p class="banner" id="banner" role="status" hidden></p>
+  <section class="welcome" id="welcome" hidden>
+    <p>はじめに</p>
+    <ul>
+      <li>いちばん上の「切り替え」を押すとカレンダーの一覧が出ます。見たいカレンダーを選ぶと、そのカレンダーだけが表示されます。</li>
+      <li>一覧のいちばん上の「すべてのカレンダー」を選ぶと、全部の予定を色分けしてまとめて見られます。</li>
+      <li>見本として「学校」「バイト」「遊び」を置いています。名前の変更や削除は、カレンダー名の横の「…」からできます。</li>
+      <li>日付をタップすると予定を追加できます。予定ごとに通知の時刻も選べます。</li>
+      <li>予定はこのiPhoneの中だけに保存されます。右上の歯車（設定）から、通知の設定とバックアップができます。</li>
+    </ul>
+  </section>
+  <div class="cards" id="cards"></div>
+  <p class="foot">左右にスワイプすると月を移動できます。上の年月の部分を押すと、年と月を選んで一気に移動できます（2022年1月〜2100年12月）。祝日は今の祝日法のルールで計算しています。春分の日・秋分の日は計算による予測で、正式な日付は前の年の2月に発表されます。</p>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<section class="sheet" id="ymSheet" role="dialog" aria-modal="true" aria-labelledby="ymTitle" tabindex="-1" hidden>
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="ymTitle">年と月を選んで移動</h2>
+    <button type="button" class="icon-btn" id="ymClose" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="ym-year">
+    <button type="button" class="icon-btn" id="ymPrev" aria-label="前の年"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <select id="ymYear" aria-label="年"></select>
+    <button type="button" class="icon-btn" id="ymNext" aria-label="次の年"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="ym-months" id="ymMonths"></div>
+  <p class="hint">2022年1月〜2100年12月まで移動できます。枠で囲んだ月が今月です。</p>
+</section>
+
+<section class="sheet" id="pickSheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle" tabindex="-1" hidden>
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="pickTitle">カレンダーを切り替え</h2>
+    <button type="button" class="icon-btn" id="pickClose" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p class="hint">見たいカレンダーをタップしてください。</p>
+  <p class="hint" id="pickEmpty" hidden>まだカレンダーがありません。下のボタンから作ってください。</p>
+  <ul class="pick-list" id="pickList"></ul>
+  <button type="button" class="btn ghost wide" id="pickNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新しいカレンダーを作る</button>
+</section>
+
+<section class="sheet" id="daySheet" role="dialog" aria-modal="true" aria-labelledby="dayTitle" tabindex="-1" hidden>
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="dayTitle"></h2>
+    <span class="cal-badge" id="dayCal"></span>
+    <button type="button" class="icon-btn" id="dayClose" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p class="hol-name" id="dayHol" hidden></p>
+  <ul class="day-list" id="dayList"></ul>
+  <button type="button" class="btn primary wide" id="dayAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>この日に予定を追加</button>
+</section>
+
+<section class="sheet" id="evSheet" role="dialog" aria-modal="true" aria-labelledby="evSheetTitle" tabindex="-1" hidden>
+  <div class="grab" aria-hidden="true"></div>
+  <form class="form" id="evForm" novalidate>
+    <div class="sheet-head">
+      <h2 id="evSheetTitle">予定を追加</h2>
+      <button type="button" class="icon-btn" id="evClose" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <p class="hint" id="evCopyNote" hidden>コピーしました。日付を選び直して保存してください。</p>
+    <label class="field" for="evTitle"><span>タイトル</span><input id="evTitle" type="text" maxlength="60" autocomplete="off" placeholder="例：シフト、ゼミ、カラオケ"></label>
+    <div class="field"><span id="evCalLabel">入れるカレンダー</span><div class="pick-row" id="evCalPick" role="radiogroup" aria-labelledby="evCalLabel"></div></div>
+    <div class="row2">
+      <label class="field" for="evDate"><span>日付</span><input id="evDate" type="date" min="2022-01-01" max="2100-12-31" required></label>
+      <label class="switch" for="evAllDay"><input id="evAllDay" type="checkbox"><span>終日</span></label>
+    </div>
+    <div class="time-row" id="timeRow">
+      <label class="field" for="evStart"><span>開始</span><input id="evStart" type="time"></label>
+      <label class="field" for="evEnd"><span>終了</span><input id="evEnd" type="time"></label>
+    </div>
+    <p class="hint" id="evHint" hidden></p>
+    <label class="field" for="evNotify"><span>通知</span><select id="evNotify"></select></label>
+    <p class="hint" id="evNotifyHint" hidden></p>
+    <label class="field" for="evMemo"><span>メモ</span><textarea id="evMemo" rows="2" maxlength="500" placeholder="場所・持ち物など"></textarea></label>
+    <p class="form-err" id="evErr" role="alert" hidden></p>
+    <div class="confirm" id="evConfirm" hidden>
+      <p>この予定を削除しますか？</p>
+      <button type="button" class="btn danger sm" id="evConfirmYes">削除する</button>
+      <button type="button" class="btn ghost sm" id="evConfirmNo">やめる</button>
+    </div>
+    <div class="sheet-actions" id="evActions">
+      <button type="button" class="btn text-danger" id="evDelete">削除</button>
+      <button type="button" class="btn ghost sm" id="evCopy" aria-label="別の日にコピー">コピー</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="evCancel">キャンセル</button>
+      <button type="submit" class="btn primary" id="evSave">保存</button>
+    </div>
+  </form>
+</section>
+
+<section class="sheet" id="calSheet" role="dialog" aria-modal="true" aria-labelledby="calSheetTitle" tabindex="-1" hidden>
+  <div class="grab" aria-hidden="true"></div>
+  <form class="form" id="calForm" novalidate>
+    <div class="sheet-head">
+      <h2 id="calSheetTitle">新しいカレンダー</h2>
+      <button type="button" class="icon-btn" id="calClose" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <label class="field" for="calName"><span>カレンダーの名前</span><input id="calName" type="text" maxlength="16" autocomplete="off" placeholder="例：サークル、就活、推し活"></label>
+    <div class="field"><span id="calColorLabel">色</span><div class="swatches" id="calColors" role="radiogroup" aria-labelledby="calColorLabel"></div></div>
+    <div class="field" id="calOrderField">
+      <span>並び順</span>
+      <div class="order-row">
+        <button type="button" class="btn ghost sm" id="calUp">上へ</button>
+        <button type="button" class="btn ghost sm" id="calDown">下へ</button>
+        <span class="hint" id="calPos"></span>
+      </div>
+    </div>
+    <p class="form-err" id="calErr" role="alert" hidden></p>
+    <div class="confirm" id="calConfirm" hidden>
+      <p id="calConfirmText"></p>
+      <button type="button" class="btn danger sm" id="calConfirmYes">削除する</button>
+      <button type="button" class="btn ghost sm" id="calConfirmNo">やめる</button>
+    </div>
+    <div class="sheet-actions" id="calActions">
+      <button type="button" class="btn text-danger" id="calDelete">このカレンダーを削除</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="calCancel">キャンセル</button>
+      <button type="submit" class="btn primary" id="calSave">作成</button>
+    </div>
+  </form>
+</section>
+
+<section class="sheet" id="setSheet" role="dialog" aria-modal="true" aria-labelledby="setTitle" tabindex="-1" hidden>
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="setTitle">設定</h2>
+    <button type="button" class="icon-btn" id="setClose" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+
+  <div class="set-sec" id="a2hsSec">
+    <h3>ホーム画面に追加する（はじめに1回）</h3>
+    <ol class="steps">
+      <li>このページを iPhone の Safari で開きます。</li>
+      <li>画面下の共有ボタン（四角から上向きの矢印が出たマーク）を押します。</li>
+      <li>「ホーム画面に追加」を押し、右上の「追加」を押します。</li>
+      <li>ホーム画面にできた「つかいわけ」のアイコンから開きます。</li>
+    </ol>
+    <p class="hint">Safari で入れた予定と、ホーム画面のアプリで入れた予定は別々に保存されます。先にホーム画面に追加してから使ってください。</p>
+  </div>
+
+  <div class="set-sec">
+    <h3>通知</h3>
+    <p class="status" id="pushStatus"></p>
+    <div class="field" id="pushSetup">
+      <label class="field" for="pushUrl"><span>通知サーバーのURL</span><input id="pushUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://〜.workers.dev"></label>
+      <button type="button" class="btn ghost" id="pushCheck">接続を確認</button>
+    </div>
+    <p class="form-err" id="pushMsg" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn primary" id="pushOn">通知をオンにする</button>
+      <button type="button" class="btn ghost" id="pushTest">テスト通知を送る</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn text-danger" id="pushOff">通知をオフにする</button>
+    </div>
+  </div>
+
+  <div class="set-sec">
+    <h3>バックアップ</h3>
+    <p class="hint">予定はこのiPhoneの中だけに保存されています。ホーム画面のアイコンを削除すると予定も消えるので、ときどき書き出しておいてください。機種変更のときも、これで引き継げます。</p>
+    <p class="hint" id="backupInfo"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn ghost" id="exportBtn">書き出す</button>
+      <button type="button" class="btn ghost" id="importBtn">ファイルから戻す</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+    <p class="form-err" id="importErr" role="alert" hidden></p>
+    <div class="confirm" id="importConfirm" hidden>
+      <p id="importText"></p>
+      <button type="button" class="btn danger sm" id="importYes">置き換える</button>
+      <button type="button" class="btn ghost sm" id="importNo">やめる</button>
+    </div>
+  </div>
+  <p class="hint">つかいわけカレンダー アプリ版 1.0</p>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+  const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return { y, m: m - 1, d }; };
+  const toMin = s => { const r = /^(\d{1,2}):(\d{2})/.exec(s || ''); return r ? Number(r[1]) * 60 + Number(r[2]) : null; };
+
+  const WD = ['日', '月', '火', '水', '木', '金', '土'];
+  const COLORS = [['blue', '青'], ['orange', 'オレンジ'], ['pink', 'ピンク'], ['green', '緑'], ['purple', '紫'], ['teal', '青緑'], ['yellow', '黄色'], ['gray', 'グレー']];
+  const COLOR_KEYS = COLORS.map(c => c[0]);
+  const MAX_CALS = 20;
+  const DEFAULT_CALS = [
+    { id: 'school', name: '学校', color: 'blue' },
+    { id: 'work', name: 'バイト', color: 'orange' },
+    { id: 'play', name: '遊び', color: 'pink' },
+  ];
+  const ALL = '*';   // 「すべてのカレンダー」をまとめて表示するときの選択値（カレンダーIDには使えない文字）
+  const MIN_Y = 2022, MAX_Y = 2100;
+  const MIN_IDX = MIN_Y * 12, MAX_IDX = MAX_Y * 12 + 11;
+  // 祝日：今の祝日法のルールで年ごとに計算する（春分・秋分は近似式による予測）
+  const holCache = new Map();
+  function holidaysOf(y) {
+    if (holCache.has(y)) return holCache.get(y);
+    const map = new Map();
+    holCache.set(y, map);
+    if (y < MIN_Y || y > MAX_Y) return map;
+    const add = (m, d, name) => map.set(keyOf(y, m - 1, d), name);
+    const nthMonday = (m, n) => 1 + ((8 - new Date(y, m - 1, 1).getDay()) % 7) + 7 * (n - 1);
+    const t = y - 1980, q = Math.floor(t / 4);
+    const vernal = Math.floor((y <= 2099 ? 20.8431 : 21.851) + 0.242194 * t - q);
+    const autumn = Math.floor((y <= 2099 ? 23.2488 : 24.2488) + 0.242194 * t - q);
+    add(1, 1, '元日'); add(1, nthMonday(1, 2), '成人の日'); add(2, 11, '建国記念の日'); add(2, 23, '天皇誕生日');
+    add(3, vernal, '春分の日'); add(4, 29, '昭和の日'); add(5, 3, '憲法記念日'); add(5, 4, 'みどりの日'); add(5, 5, 'こどもの日');
+    add(7, nthMonday(7, 3), '海の日'); add(8, 11, '山の日'); add(9, nthMonday(9, 3), '敬老の日'); add(9, autumn, '秋分の日');
+    add(10, nthMonday(10, 2), 'スポーツの日'); add(11, 3, '文化の日'); add(11, 23, '勤労感謝の日');
+    const official = [...map.keys()];
+    const shift = (k, n) => { const p = parseKey(k), dt = new Date(p.y, p.m, p.d + n); return keyOf(dt.getFullYear(), dt.getMonth(), dt.getDate()); };
+    // 国民の休日：前日と翌日が祝日にはさまれた日
+    for (const k of official) {
+      const mid = shift(k, 1);
+      if (!map.has(mid) && official.includes(shift(k, 2))) map.set(mid, '国民の休日');
+    }
+    // 振替休日：祝日が日曜日なら、そのあと最初の祝日でない日
+    for (const k of official) {
+      const p = parseKey(k);
+      if (new Date(p.y, p.m, p.d).getDay() !== 0) continue;
+      let d = shift(k, 1);
+      while (map.has(d)) d = shift(d, 1);
+      map.set(d, '振替休日');
+    }
+    return map;
+  }
+  const holidayName = k => holidaysOf(Number(k.slice(0, 4))).get(k);
+  // 通知の選択肢（予定の開始時刻、または日付を基準にする）
+  const NOTIFY_TIMED = [['', 'なし'], ['at', '開始時刻'], ['m10', '10分前'], ['m30', '30分前'], ['h1', '1時間前'], ['h2', '2時間前'], ['pd20', '前日の20時']];
+  const NOTIFY_ALLDAY = [['', 'なし'], ['d8', '当日の朝8時'], ['pd20', '前日の20時']];
+  const NOTIFY_OFFSET = { at: 0, m10: 10, m30: 30, h1: 60, h2: 120 };
+  function fireAt(e) {
+    if (!e.notify) return null;
+    const { y, m, d } = parseKey(e.date);
+    if (e.notify === 'pd20') return new Date(y, m, d - 1, 20, 0).getTime();
+    if (e.notify === 'd8') return e.allDay ? new Date(y, m, d, 8, 0).getTime() : null;
+    const s = toMin(e.start), off = NOTIFY_OFFSET[e.notify];
+    if (e.allDay || s == null || off == null) return null;
+    return new Date(y, m, d, Math.floor(s / 60), s % 60 - off).getTime();
+  }
+  const notifyLabel = e => ((e.allDay ? NOTIFY_ALLDAY : NOTIFY_TIMED).find(o => o[0] === e.notify) || ['', ''])[1];
+  const ICONS = {
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  };
+
+  const $ = s => document.querySelector(s);
+  const LS = {
+    get(k) { try { return localStorage.getItem('tsukaiwake:' + k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem('tsukaiwake:' + k, v); } catch (e) { /* 保存できなくても動作は続ける */ } },
+    del(k) { try { localStorage.removeItem('tsukaiwake:' + k); } catch (e) { /* 同上 */ } },
+  };
+  const DATA_KEY = 'tsukaiwake:data';
+  const todayKey = () => { const t = new Date(); return keyOf(t.getFullYear(), t.getMonth(), t.getDate()); };
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const cloneCals = list => list.map(c => ({ ...c }));
+  const stripCal = c => ({ id: c.id, name: String(c.name).slice(0, 16), color: c.color });
+  const stripEv = e => ({ id: e.id, cal: e.cal, title: e.title, date: e.date, allDay: e.allDay, start: e.start, end: e.end, memo: e.memo, notify: e.notify, updatedAt: e.updatedAt });
+  const wideMQ = window.matchMedia('(min-width: 880px)');
+  const finePointer = () => window.matchMedia('(pointer: fine)').matches;
+  const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  function cleanEv(id, d) {
+    if (!d || typeof d !== 'object' || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return null;
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return null;
+    const start = toMin(d.start) != null ? String(d.start).slice(0, 5) : '';
+    const end = toMin(d.end) != null ? String(d.end).slice(0, 5) : '';
+    const allDay = !!d.allDay || !start || !end;
+    const notify = String(d.notify || '');
+    return {
+      id, cal: String(d.cal || ''), title: String(d.title || '').slice(0, 60), date: d.date, allDay,
+      start: allDay ? '' : start, end: allDay ? '' : end,
+      memo: String(d.memo || '').slice(0, 500), updatedAt: Number(d.updatedAt) || 0,
+      notify: (allDay ? NOTIFY_ALLDAY : NOTIFY_TIMED).some(o => o[0] === notify) ? notify : '',
+    };
+  }
+  function cleanCals(list) {
+    const out = [], seen = new Set();
+    for (const c of list) {
+      if (!c || typeof c.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(c.id) || seen.has(c.id)) continue;
+      seen.add(c.id);
+      out.push({ id: c.id, name: String(c.name || 'カレンダー').slice(0, 16), color: COLOR_KEYS.includes(c.color) ? c.color : 'gray' });
+      if (out.length >= MAX_CALS) break;
+    }
+    return out;
+  }
+
+  /* ---------- state ---------- */
+  const now = new Date();
+  const S = {
+    sel: LS.get('selCal') || '',
+    cals: [], events: new Map(), index: new Map(), allIndex: new Map(),
+    fresh: false, storeError: false, syncError: false, pushLost: false,
+    y: now.getFullYear(), m: now.getMonth(),
+  };
+  setMonth(S.y, S.m);
+  const calById = id => S.cals.find(c => c.id === id);
+  const isAll = () => S.sel === ALL && S.cals.length > 0;
+  const curCal = () => calById(S.sel) || S.cals[0] || null;
+  const eventsOn = (calId, date) => {
+    if (calId === ALL) return S.allIndex.get(date) || [];
+    const m = S.index.get(calId); return (m && m.get(date)) || [];
+  };
+  const defaultAddCal = () => (calById(LS.get('lastCal')) || S.cals[0]).id;
+  // すべて表示用の色：各カレンダーの色を円グラフ状に並べる（色名は決まった候補だけ）
+  function multiBg() {
+    const n = S.cals.length;
+    if (!n) return '';
+    return 'background:conic-gradient(' + S.cals.map((c, i) => `var(--c-${c.color}) ${(i * 100 / n).toFixed(2)}% ${((i + 1) * 100 / n).toFixed(2)}%`).join(',') + ')';
+  }
+
+  /* ---------- 端末内への保存 ---------- */
+  function loadAll() {
+    let d = null, raw = null;
+    try { raw = localStorage.getItem(DATA_KEY); if (raw) d = JSON.parse(raw); }
+    catch (e) { if (raw) LS.set('data-broken-' + Date.now(), raw); }   // 読めないデータは上書きせずに別名で残す
+    if (d && Array.isArray(d.calendars)) {
+      S.cals = cleanCals(d.calendars);
+      for (const x of Array.isArray(d.events) ? d.events : []) {
+        const ev = cleanEv(x && x.id, x);
+        if (ev) S.events.set(ev.id, ev);
+      }
+    } else {
+      S.cals = cloneCals(DEFAULT_CALS);
+      S.fresh = true;
+    }
+  }
+  function persist() {
+    const data = { v: 1, calendars: S.cals.map(stripCal), events: [...S.events.values()].map(stripEv) };
+    try {
+      localStorage.setItem(DATA_KEY, JSON.stringify(data));
+      S.fresh = false; S.storeError = false;
+      return true;
+    } catch (e) {
+      S.storeError = true;
+      return false;
+    }
+  }
+
+  /* ---------- DOM helper (ユーザー入力は textContent でのみ挿入) ---------- */
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    if (props) for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'style') el.style.cssText = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat(Infinity)) {
+      if (kid == null || kid === false) continue;
+      el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    }
+    return el;
+  }
+  const icon = name => { const t = document.createElement('template'); t.innerHTML = ICONS[name]; return t.content.firstChild; };
+  const cvar = color => `--c:var(--c-${color})`;
+
+  /* ---------- render ---------- */
+  const evOrder = (a, b) => (b.allDay - a.allDay) || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0) || (a.updatedAt - b.updatedAt);
+  function render() {
+    const index = new Map(), all = new Map();
+    const order = new Map(S.cals.map((c, i) => [c.id, i]));
+    for (const e of S.events.values()) {
+      let byDate = index.get(e.cal);
+      if (!byDate) index.set(e.cal, byDate = new Map());
+      let a = byDate.get(e.date);
+      if (!a) byDate.set(e.date, a = []);
+      a.push(e);
+      if (order.has(e.cal)) { let b = all.get(e.date); if (!b) all.set(e.date, b = []); b.push(e); }
+    }
+    for (const byDate of index.values()) for (const a of byDate.values()) a.sort(evOrder);
+    // まとめて表示：終日→開始時刻→カレンダーの並び順
+    const allOrder = (a, b) => (b.allDay - a.allDay) || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0) || (order.get(a.cal) - order.get(b.cal)) || (a.updatedAt - b.updatedAt);
+    for (const a of all.values()) a.sort(allOrder);
+    S.index = index; S.allIndex = all;
+    renderHeader(); renderJump(); renderBanner(); renderCards();
+    if (!$('#daySheet').hidden && dayCtx) {
+      if (dayCtx.calId === ALL ? S.cals.length : calById(dayCtx.calId)) renderDaySheet(); else closeSheets();
+    }
+  }
+
+  function renderHeader() {
+    const mb = $('#monthBtn'), idx = S.y * 12 + S.m;
+    mb.replaceChildren(h('span', { class: 'mt-y' }, `${S.y}年`), h('span', { class: 'mt-m' }, S.m + 1), h('span', { class: 'mt-u' }, '月'), icon('down'));
+    mb.setAttribute('aria-label', `${S.y}年${S.m + 1}月。押すと年と月を選んで移動できます`);
+    const t = new Date();
+    $('#todayBtn').disabled = t.getFullYear() === S.y && t.getMonth() === S.m;
+    $('#prevBtn').disabled = idx <= MIN_IDX;
+    $('#nextBtn').disabled = idx >= MAX_IDX;
+  }
+
+  function renderJump() {
+    const cur = curCal(), sw = $('#switcher'), dot = sw.querySelector('.dot');
+    if (isAll()) {
+      sw.style.cssText = '--c:var(--c-gray)';
+      dot.style.cssText = multiBg();
+      $('#swName').textContent = 'すべてのカレンダー';
+      sw.setAttribute('aria-label', '表示中：すべてのカレンダーをまとめて表示。押すと切り替えられます');
+    } else {
+      sw.style.cssText = cur ? cvar(cur.color) : '';
+      dot.style.cssText = '';
+      $('#swName').textContent = cur ? cur.name : 'まだありません';
+      sw.setAttribute('aria-label', cur ? `表示中のカレンダー：${cur.name}。押すと切り替えられます` : 'カレンダーを作る');
+    }
+    if (!$('#pickSheet').hidden) renderPickList();
+  }
+  function monthCount(calId) {
+    const prefix = `${S.y}-${pad(S.m + 1)}-`, byDate = S.index.get(calId);
+    let n = 0;
+    if (byDate) for (const [k, a] of byDate) if (k.startsWith(prefix)) n += a.length;
+    return n;
+  }
+  function renderPickList() {
+    const list = $('#pickList'), all = isAll(), cur = all ? null : curCal();
+    list.replaceChildren();
+    if (S.cals.length >= 2 || all) {
+      const total = S.cals.reduce((n, c) => n + monthCount(c.id), 0);
+      list.append(h('li', null, h('button', { type: 'button', class: 'cal-opt', 'data-pick': ALL, 'aria-current': all ? 'true' : null, style: '--c:var(--c-gray)' },
+        h('span', { class: 'opt-sw', 'aria-hidden': 'true', style: multiBg() }),
+        h('span', { class: 'opt-main' }, h('span', { class: 'opt-name' }, 'すべてのカレンダー'),
+          h('span', { class: 'opt-sub' }, `まとめて色分け表示・${S.m + 1}月の予定 計${total}件`)),
+        all ? h('span', { class: 'opt-now' }, '表示中') : null)));
+      list.append(h('li', { class: 'pick-sep' }, '1つずつ見る'));
+    }
+    for (const c of S.cals) {
+      const isCur = !!cur && cur.id === c.id;
+      list.append(h('li', null, h('button', { type: 'button', class: 'cal-opt', 'data-pick': c.id, 'aria-current': isCur ? 'true' : null, style: cvar(c.color) },
+        h('span', { class: 'opt-sw', 'aria-hidden': 'true' }),
+        h('span', { class: 'opt-main' }, h('span', { class: 'opt-name' }, c.name), h('span', { class: 'opt-sub' }, `${S.m + 1}月の予定 ${monthCount(c.id)}件`)),
+        isCur ? h('span', { class: 'opt-now' }, '表示中') : null)));
+    }
+    $('#pickNew').hidden = S.cals.length >= MAX_CALS;
+    $('#pickEmpty').hidden = S.cals.length > 0;
+  }
+
+  function renderBanner() {
+    const hasNotify = [...S.events.values()].some(e => e.notify);
+    let msg = '';
+    if (S.storeError) msg = '予定を保存できませんでした。iPhoneの空き容量を確認してください。';
+    else if (isIOS() && !isStandalone()) msg = 'いまはSafariで開いています。右上の歯車（設定）にある手順でホーム画面に追加し、ホーム画面のアイコンから使ってください（Safariとアプリでは予定が別々に保存されます）。';
+    else if (S.pushLost && hasNotify) msg = '通知がオフになっていました。右上の歯車（設定）から、通知をもう一度オンにしてください。';
+    else if (S.syncError && hasNotify) msg = '通知の予約を通知サーバーに送れていません。電波のある場所でアプリを開き直すと、もう一度送ります。';
+    const b = $('#banner');
+    b.textContent = msg; b.hidden = !msg;
+    $('#welcome').hidden = !(S.fresh && S.events.size === 0);
+  }
+
+  function renderCards() {
+    const wrap = $('#cards');
+    const frag = document.createDocumentFragment();
+    if (!S.cals.length) {
+      frag.append(h('div', { class: 'none' },
+        h('p', { class: 'none-title' }, 'カレンダーがありません'),
+        h('p', null, '用途ごとにカレンダーを作って、予定を分けて管理できます。'),
+        h('button', { type: 'button', class: 'btn primary', 'data-act': 'new-cal' }, 'カレンダーを作る')));
+      wrap.replaceChildren(frag);
+      return;
+    }
+    const prefix = `${S.y}-${pad(S.m + 1)}-`;
+    if (isAll()) {
+      let total = 0;
+      for (const [k, a] of S.allIndex) if (k.startsWith(prefix)) total += a.length;
+      const card = h('section', { class: 'card', id: 'card-all', 'data-cal': ALL, style: '--c:var(--c-gray)', 'aria-label': 'すべてのカレンダーをまとめて表示' });
+      card.append(h('div', { class: 'card-head' },
+        h('h2', { class: 'card-title' }, h('i', { class: 'dot', style: multiBg() }), h('span', { class: 'card-name' }, 'すべてのカレンダー'), h('span', { class: 'card-cnt' }, `${S.m + 1}月 ${total}件`)),
+        h('button', { type: 'button', class: 'icon-btn', 'data-act': 'add', 'aria-label': '予定を追加（入れるカレンダーは追加画面で選べます）' }, icon('plus'))));
+      card.append(h('div', { class: 'legend' },
+        S.cals.map(c => h('button', { type: 'button', class: 'leg', 'data-pick': c.id, style: cvar(c.color), 'aria-label': `${c.name}（${S.m + 1}月 ${monthCount(c.id)}件）。押すと${c.name}だけを表示` },
+          h('i', { class: 'dot' }), c.name, h('span', { class: 'leg-n', 'aria-hidden': 'true' }, `${monthCount(c.id)}件`))),
+        h('p', { class: 'legend-hint' }, '色はカレンダーごとに分かれています。名前を押すと、そのカレンダーだけの表示に切り替わります。')));
+      card.append(h('div', { class: 'dow', 'aria-hidden': 'true' }, WD.map(w => h('span', null, w))));
+      card.append(buildGrid(null, S.allIndex));
+      frag.append(card);
+      wrap.replaceChildren(frag);
+      return;
+    }
+    const c = curCal();
+    const byDate = S.index.get(c.id) || new Map();
+    let n = 0;
+    for (const [k, a] of byDate) if (k.startsWith(prefix)) n += a.length;
+    const card = h('section', { class: 'card', id: `card-${c.id}`, 'data-cal': c.id, style: cvar(c.color), 'aria-label': `${c.name}のカレンダー` });
+    card.append(h('div', { class: 'card-head' },
+      h('h2', { class: 'card-title' }, h('i', { class: 'dot' }), h('span', { class: 'card-name' }, c.name), h('span', { class: 'card-cnt' }, `${S.m + 1}月 ${n}件`)),
+      h('button', { type: 'button', class: 'icon-btn', 'data-act': 'add', 'aria-label': `${c.name}に予定を追加` }, icon('plus')),
+      h('button', { type: 'button', class: 'icon-btn', 'data-act': 'edit', 'aria-label': `${c.name}の名前・色・並び順を変更` }, icon('dots'))));
+    card.append(h('div', { class: 'dow', 'aria-hidden': 'true' }, WD.map(w => h('span', null, w))));
+    card.append(buildGrid(c, byDate));
+    frag.append(card);
+    wrap.replaceChildren(frag);
+  }
+
+  // c が null のときは「すべて」表示：予定ごとにそのカレンダーの色を付ける
+  function buildGrid(c, byDate) {
+    const multi = !c, gridName = multi ? 'すべてのカレンダー' : c.name;
+    const grid = h('div', { class: 'grid' });
+    const offset = new Date(S.y, S.m, 1).getDay();
+    const dim = new Date(S.y, S.m + 1, 0).getDate();
+    const weeks = Math.ceil((offset + dim) / 7);
+    const tk = todayKey(), wide = wideMQ.matches, maxBars = wide ? 4 : 3;
+    for (let i = 0; i < weeks * 7; i++) {
+      const dt = new Date(S.y, S.m, 1 - offset + i);
+      const k = keyOf(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      const wd = dt.getDay(), hol = holidayName(k), evs = byDate.get(k) || [];
+      const cls = ['cell', dt.getMonth() !== S.m && 'out', wd === 0 && 'sun', wd === 6 && 'sat', hol && 'hol', k === tk && 'today'].filter(Boolean).join(' ');
+      const label = `${gridName}、${dt.getMonth() + 1}月${dt.getDate()}日（${WD[wd]}）${hol ? ' ' + hol : ''}${k === tk ? ' 今日' : ''}、予定${evs.length}件`;
+      const cell = h('button', { type: 'button', class: cls, 'data-date': k, 'aria-label': label }, h('span', { class: 'd', 'aria-hidden': 'true' }, dt.getDate()));
+      const show = evs.length > maxBars ? maxBars - 1 : evs.length;
+      for (let j = 0; j < show; j++) {
+        const e = evs[j], ec = (multi ? calById(e.cal) : c) || c;
+        if (!ec) continue;
+        cell.append(h('span', { class: multi ? 'evbar multi' : 'evbar', style: multi ? cvar(ec.color) : null, 'aria-hidden': 'true' },
+          wide && !e.allDay ? h('span', { class: 'bar-t' }, e.start) : null, e.title || ec.name));
+      }
+      if (evs.length > show) cell.append(h('span', { class: 'more', 'aria-hidden': 'true' }, `+${evs.length - show}`));
+      grid.append(cell);
+    }
+    return grid;
+  }
+
+  /* ---------- navigation ---------- */
+  function setMonth(y, m) {
+    const idx = Math.min(MAX_IDX, Math.max(MIN_IDX, y * 12 + m));
+    S.y = Math.floor(idx / 12); S.m = idx % 12;
+  }
+  function shiftMonth(delta) {
+    const idx = S.y * 12 + S.m + delta;
+    if (idx > MAX_IDX) { toast(`${MAX_Y}年12月までのカレンダーです`, 1800); return; }
+    if (idx < MIN_IDX) { toast(`${MIN_Y}年1月からのカレンダーです`, 1800); return; }
+    setMonth(S.y, S.m + delta);
+    render();
+  }
+  function goToMonthOf(dateKey) {
+    const p = parseKey(dateKey);
+    setMonth(p.y, p.m);
+  }
+  let ymYear = S.y;
+  function renderYm() {
+    const sel = $('#ymYear');
+    if (!sel.options.length) for (let y = MIN_Y; y <= MAX_Y; y++) sel.append(h('option', { value: String(y) }, `${y}年`));
+    sel.value = String(ymYear);
+    $('#ymPrev').disabled = ymYear <= MIN_Y;
+    $('#ymNext').disabled = ymYear >= MAX_Y;
+    const box = $('#ymMonths'), t = new Date();
+    box.replaceChildren();
+    for (let m = 0; m < 12; m++) {
+      const isCur = ymYear === S.y && m === S.m, isNow = ymYear === t.getFullYear() && m === t.getMonth();
+      box.append(h('button', { type: 'button', class: 'ym-m' + (isNow ? ' now' : ''), 'data-m': String(m), 'aria-current': isCur ? 'true' : null, 'aria-label': `${ymYear}年${m + 1}月${isNow ? '（今月）' : ''}` }, `${m + 1}月`));
+    }
+  }
+  function defaultDate() {
+    const t = new Date();
+    return (t.getFullYear() === S.y && t.getMonth() === S.m) ? todayKey() : keyOf(S.y, S.m, 1);
+  }
+  function selectCal(calId) {
+    if (calId === ALL ? !S.cals.length : !calById(calId)) return;
+    const before = isAll() ? ALL : (curCal() || {}).id;
+    S.sel = calId; LS.set('selCal', calId);
+    render();
+    if (before !== calId) toast(calId === ALL ? 'すべてのカレンダーをまとめて表示しています' : `「${calById(calId).name}」に切り替えました`, 1800);
+  }
+
+  /* ---------- saving ---------- */
+  let toastTimer = 0;
+  function toast(msg, ms) {
+    const t = $('#toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, ms || 2600);
+  }
+  const SAVE_FAIL = '保存できませんでした。iPhoneの空き容量を確認してください。';
+  function saveEvent(id, data) {
+    S.events.set(id, cleanEv(id, data));
+    const ok = persist();
+    render();
+    if (!ok) { toast(SAVE_FAIL, 5200); return; }
+    toast(data.notify && !pushOn() ? '保存しました。通知を受け取るには、歯車（設定）から通知をオンにしてください' : '保存しました', data.notify && !pushOn() ? 4200 : 2000);
+    scheduleSync();
+  }
+  function deleteEvent(id) {
+    S.events.delete(id);
+    const ok = persist();
+    render();
+    toast(ok ? '削除しました' : SAVE_FAIL, ok ? 2000 : 5200);
+    scheduleSync();
+  }
+  function commitCals(list, removedId, msg) {
+    S.cals = list;
+    if (removedId) for (const e of [...S.events.values()]) if (e.cal === removedId) S.events.delete(e.id);
+    const ok = persist();
+    render();
+    toast(ok ? msg : SAVE_FAIL, ok ? 2600 : 5200);
+    scheduleSync();
+  }
+
+  /* ---------- 通知（通知サーバーに「これからの通知」の一覧を送る） ---------- */
+  const PUSH = {
+    get url() { return LS.get('pushUrl') || ''; },
+    get key() { return LS.get('pushKey') || ''; },
+    get sid() { return LS.get('pushSid') || ''; },
+  };
+  const pushOn = () => !!(PUSH.url && PUSH.sid);
+  let swReg = null, syncTimer = 0, syncing = false, syncAgain = false;
+  function buildReminders() {
+    const t = Date.now(), out = [];
+    for (const e of S.events.values()) {
+      const c = calById(e.cal), at = fireAt(e);
+      if (!c || at == null || at <= t) continue;
+      const { y, m, d } = parseKey(e.date);
+      const day = `${m + 1}月${d}日（${WD[new Date(y, m, d).getDay()]}）`;
+      const when = e.allDay ? `${day} 終日` : `${day} ${e.start}〜${toMin(e.end) < toMin(e.start) ? '翌' : ''}${e.end}`;
+      out.push({ id: e.id, at, title: e.title || c.name, body: `${c.name}｜${when}`, url: `./?date=${e.date}` });
+    }
+    out.sort((a, b) => a.at - b.at);
+    return out.slice(0, 300);
+  }
+  function scheduleSync(delay) {
+    if (!pushOn()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncReminders, delay == null ? 1200 : delay);
+  }
+  async function api(path, method, body) {
+    const res = await fetch(PUSH.url + path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* 中身がない応答 */ }
+    return { res, data };
+  }
+  async function syncReminders() {
+    if (!pushOn()) return;
+    if (syncing) { syncAgain = true; return; }
+    syncing = true;
+    try {
+      const { res, data } = await api('/reminders', 'PUT', { sid: PUSH.sid, items: buildReminders() });
+      if (res.status === 404 && data.error === 'unknown_device') { LS.del('pushSid'); S.pushLost = true; S.syncError = false; }
+      else if (!res.ok) throw new Error(data.message || String(res.status));
+      else { LS.set('pushSynced', String(Date.now())); S.syncError = false; }
+    } catch (e) {
+      S.syncError = true;
+    } finally {
+      syncing = false;
+      renderBanner();
+      if (!$('#setSheet').hidden) renderSettings();
+      if (syncAgain) { syncAgain = false; scheduleSync(300); }
+    }
+  }
+  const pushMsg = text => { const p = $('#pushMsg'); p.textContent = text || ''; p.hidden = !text; };
+  function fmtStamp(ms) {
+    const d = new Date(ms);
+    return `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  function renderSettings() {
+    const standalone = isStandalone(), supported = pushSupported(), on = pushOn();
+    $('#a2hsSec').hidden = standalone;
+    let status;
+    if (!supported) {
+      status = isIOS() && !standalone
+        ? 'Safariのままでは通知を使えません。上の手順でホーム画面に追加し、ホーム画面のアイコンから開いてください。'
+        : 'このブラウザは通知に対応していません。iPhoneでは、iOS 16.4以降でホーム画面に追加したアプリから使えます。';
+    } else if (on) {
+      const synced = Number(LS.get('pushSynced')) || 0;
+      status = `通知はオンです。予約中の通知：${buildReminders().length}件` + (S.syncError ? '（サーバーにまだ送れていません）' : synced ? `（${fmtStamp(synced)} にサーバーへ送信済み）` : '');
+    } else if (Notification.permission === 'denied') {
+      status = '通知が許可されていません。iPhoneの「設定」→「通知」→「つかいわけ」で通知を許可してから、もう一度お試しください。';
+    } else if (PUSH.key) {
+      status = '通知サーバーに接続できました。「通知をオンにする」を押してください。';
+    } else {
+      status = 'はじめに、通知サーバーのURLを入れて「接続を確認」を押してください。';
+    }
+    const st = $('#pushStatus');
+    st.textContent = status;
+    st.classList.toggle('on', supported && on);
+    $('#pushSetup').hidden = !supported || on;
+    $('#pushOn').hidden = !supported || on;
+    $('#pushOn').disabled = !PUSH.key;
+    $('#pushTest').hidden = !supported || !on;
+    $('#pushOff').hidden = !supported || !on;
+    const last = Number(LS.get('exportedAt')) || 0;
+    $('#backupInfo').textContent = last ? `最後に書き出した日：${fmtStamp(last)}` : 'まだ一度も書き出していません。';
+  }
+  async function checkServer() {
+    const url = $('#pushUrl').value.trim().replace(/\/+$/, '');
+    if (!/^(https:\/\/[^\s/?#]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(url)) { pushMsg('「https://」で始まるURLを、最後の「/」より後ろを付けずに入れてください（例：https://tsukaiwake-push.〜.workers.dev）。'); return; }
+    const btn = $('#pushCheck');
+    btn.disabled = true; pushMsg('');
+    $('#pushStatus').textContent = '接続を確認しています…';
+    try {
+      const res = await fetch(url + '/key');
+      let data = {};
+      try { data = await res.json(); } catch (e) { /* 下でエラーにする */ }
+      if (!res.ok || typeof data.publicKey !== 'string') throw new Error(data.message || `応答コード ${res.status}`);
+      if (url !== PUSH.url || data.publicKey !== PUSH.key) LS.del('pushSid');   // 別のサーバーに変えたら登録し直す
+      LS.set('pushUrl', url); LS.set('pushKey', data.publicKey);
+      toast('通知サーバーに接続できました');
+    } catch (e) {
+      pushMsg(`接続できませんでした。URLが正しいか、サーバーの設定（D1 の結びつけ）が済んでいるかを確認してください。（${e.message || e}）`);
+    }
+    btn.disabled = false;
+    renderSettings();
+  }
+  function keyBytes(s) {
+    const t = s.replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(t + '='.repeat((4 - (t.length % 4)) % 4)), ch => ch.charCodeAt(0));
+  }
+  async function enablePush() {
+    pushMsg('');
+    if (!swReg) { pushMsg('準備中です。数秒待ってから、もう一度押してください。'); return; }
+    const opts = { userVisibleOnly: true, applicationServerKey: keyBytes(PUSH.key) };
+    let sub = null;
+    try {
+      sub = await swReg.pushManager.subscribe(opts);   // 押した直後に呼ぶ（iPhoneではここで許可を求められる）
+    } catch (e) {
+      if (Notification.permission === 'denied') { renderSettings(); return; }
+      try {   // 前に別の鍵で登録していた場合は、解除して登録し直す
+        const old = await swReg.pushManager.getSubscription();
+        if (old) { await old.unsubscribe(); sub = await swReg.pushManager.subscribe(opts); }
+      } catch (e2) { /* 下で知らせる */ }
+      if (!sub) { pushMsg(`通知をオンにできませんでした。（${e.message || e}）`); renderSettings(); return; }
+    }
+    try {
+      const { res, data } = await api('/subscribe', 'POST', { subscription: sub.toJSON() });
+      if (!res.ok || !data.sid) throw new Error(data.message || `応答コード ${res.status}`);
+      LS.set('pushSid', data.sid);
+      S.pushLost = false;
+      toast('通知をオンにしました');
+      await syncReminders();
+    } catch (e) {
+      pushMsg(`通知サーバーに登録できませんでした。（${e.message || e}）`);
+    }
+    renderSettings(); renderBanner();
+  }
+  async function testPush() {
+    pushMsg('');
+    const btn = $('#pushTest');
+    btn.disabled = true;
+    try {
+      const { res, data } = await api('/test', 'POST', { sid: PUSH.sid });
+      if (res.status === 404 && data.error === 'unknown_device') { LS.del('pushSid'); pushMsg('この端末の登録が消えていました。もう一度「通知をオンにする」を押してください。'); }
+      else if (data.ok) toast('テスト通知を送りました。数秒で届きます', 3200);
+      else pushMsg(`テスト通知を送れませんでした。（${data.message || `応答コード ${data.status || res.status}`}）`);
+    } catch (e) {
+      pushMsg('通知サーバーにつながりませんでした。電波のある場所でもう一度お試しください。');
+    }
+    btn.disabled = false;
+    renderSettings();
+  }
+  async function disablePush() {
+    const sid = PUSH.sid;
+    LS.del('pushSid');
+    try { const s = swReg && await swReg.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) { /* すでに解除済み */ }
+    try { if (sid) await api('/unsubscribe', 'POST', { sid }); } catch (e) { /* サーバー側は届いたときに整理される */ }
+    toast('通知をオフにしました');
+    renderSettings(); renderBanner();
+  }
+
+  /* ---------- バックアップ ---------- */
+  function exportBackup() {
+    const data = { app: 'tsukaiwake-calendar', v: 1, exportedAt: new Date().toISOString(), calendars: S.cals.map(stripCal), events: [...S.events.values()].map(stripEv) };
+    const name = `tsukaiwake-backup-${todayKey()}.json`;
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+    const done = () => { LS.set('exportedAt', String(Date.now())); renderSettings(); };
+    let file = null;
+    try { file = new File([blob], name, { type: 'application/json' }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: name }).then(done, e => { if (!e || e.name !== 'AbortError') toast('書き出せませんでした。もう一度お試しください。', 4000); });
+      return;
+    }
+    const a = h('a', { href: URL.createObjectURL(blob), download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    done();
+  }
+  let pendingImport = null;
+  const importErr = text => { const p = $('#importErr'); p.textContent = text || ''; p.hidden = !text; };
+  async function readImport(file) {
+    importErr(''); $('#importConfirm').hidden = true; pendingImport = null;
+    try {
+      if (file.size > 5e6) throw new Error('size');
+      const d = JSON.parse(await file.text());
+      if (!d || d.app !== 'tsukaiwake-calendar' || !Array.isArray(d.calendars) || !Array.isArray(d.events)) throw new Error('format');
+      const cals = cleanCals(d.calendars), events = new Map();
+      for (const x of d.events) { const ev = cleanEv(x && x.id, x); if (ev) events.set(ev.id, ev); }
+      pendingImport = { cals, events };
+      $('#importText').textContent = `今のカレンダーと予定（${S.events.size}件）は、バックアップの内容（カレンダー${cals.length}個・予定${events.size}件）に置き換わります。よろしいですか？`;
+      $('#importConfirm').hidden = false;
+      $('#importNo').focus();
+    } catch (e) {
+      importErr('このファイルは読み込めませんでした。「書き出す」で作ったバックアップのファイルを選んでください。');
+    }
+  }
+
+  /* ---------- sheets ---------- */
+  let lastFocus = null;
+  function openSheet(sel, focusSel) {
+    const anyOpen = !$('#scrim').hidden;
+    if (!anyOpen) lastFocus = document.activeElement;
+    for (const s of document.querySelectorAll('.sheet')) s.hidden = true;
+    $('#scrim').hidden = false;
+    const s = $(sel);
+    s.hidden = false; s.scrollTop = 0;
+    document.documentElement.classList.add('locked');
+    const target = focusSel && finePointer() ? $(focusSel) : s;
+    target.focus({ preventScroll: true });
+  }
+  function closeSheets() {
+    for (const s of document.querySelectorAll('.sheet')) s.hidden = true;
+    $('#scrim').hidden = true;
+    document.documentElement.classList.remove('locked');
+    editingId = null; dayCtx = null; calEditId = null; pendingImport = null;
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+    lastFocus = null;
+  }
+
+  /* day sheet */
+  let dayCtx = null;
+  function openDay(calId, date) {
+    if (!eventsOn(calId, date).length) { openEventSheet(null, calId, date); return; }
+    dayCtx = { calId, date };
+    renderDaySheet();
+    openSheet('#daySheet');
+  }
+  function renderDaySheet() {
+    const { calId, date } = dayCtx;
+    const multi = calId === ALL, c = multi ? null : calById(calId);
+    const { y, m, d } = parseKey(date);
+    const wd = new Date(y, m, d).getDay(), hol = holidayName(date);
+    $('#dayTitle').textContent = `${m + 1}月${d}日（${WD[wd]}）`;
+    const badge = $('#dayCal');
+    if (multi) {
+      badge.style.cssText = '--c:var(--c-gray)';
+      badge.replaceChildren(h('i', { class: 'dot', style: multiBg() }), 'すべて');
+    } else {
+      badge.style.cssText = cvar(c.color);
+      badge.replaceChildren(h('i', { class: 'dot' }), c.name);
+    }
+    const hn = $('#dayHol'); hn.textContent = hol || ''; hn.hidden = !hol;
+    const list = $('#dayList');
+    list.replaceChildren();
+    const evs = eventsOn(calId, date);
+    list.hidden = !evs.length;
+    for (const e of evs) {
+      const ec = calById(e.cal) || c;
+      if (!ec) continue;
+      const overnight = !e.allDay && toMin(e.end) < toMin(e.start);
+      const time = e.allDay ? h('span', null, '終日') : [h('span', null, e.start), h('span', null, overnight ? `翌${e.end}` : e.end)];
+      list.append(h('li', null, h('button', { type: 'button', class: multi ? 'ev multi' : 'ev', 'data-id': e.id, style: multi ? cvar(ec.color) : null },
+        h('span', { class: 'ev-time' }, time),
+        h('span', { class: 'ev-main' },
+          multi ? h('span', { class: 'ev-cal', style: cvar(ec.color) }, h('i', { class: 'dot' }), ec.name) : null,
+          h('span', { class: 'ev-title' }, e.title || ec.name),
+          e.notify ? h('span', { class: 'ev-notify' }, `通知：${notifyLabel(e)}`) : null,
+          e.memo ? h('span', { class: 'ev-memo' }, e.memo) : null))));
+    }
+  }
+
+  /* event sheet */
+  let editingId = null, timesTouched = false, notifyTouched = false;
+  function lastOf(calId, allDay) {
+    let best = null;
+    for (const e of S.events.values()) if (e.cal === calId && e.allDay === allDay && (!best || e.updatedAt > best.updatedAt)) best = e;
+    return best;
+  }
+  function lastTimes(calId) {
+    const best = lastOf(calId, false);
+    return best ? { start: best.start, end: best.end } : { start: '10:00', end: '12:00' };
+  }
+  const lastNotify = (calId, allDay) => { const b = lastOf(calId, allDay); return b ? b.notify : ''; };
+  function renderNotifyOptions(allDay, value) {
+    const sel = $('#evNotify'), opts = allDay ? NOTIFY_ALLDAY : NOTIFY_TIMED;
+    let v = value || '';
+    if (!opts.some(o => o[0] === v)) v = allDay ? 'd8' : 'h1';
+    sel.replaceChildren(...opts.map(([k, label]) => h('option', { value: k }, label)));
+    sel.value = v;
+  }
+  function renderPick(selId) {
+    const box = $('#evCalPick');
+    box.replaceChildren();
+    for (const c of S.cals) {
+      box.append(h('label', { class: 'pick', style: cvar(c.color) },
+        h('input', { type: 'radio', name: 'evCal', id: `evCal-${c.id}`, value: c.id, checked: c.id === selId }),
+        h('span', null, h('i', { class: 'dot' }), c.name)));
+    }
+  }
+  const pickedCal = () => { const r = document.querySelector('input[name="evCal"]:checked'); return calById(r ? r.value : '') || S.cals[0]; };
+  function openEventSheet(ev, calId, date) {
+    if (!S.cals.length) return;
+    editingId = ev ? ev.id : null;
+    timesTouched = !!ev; notifyTouched = !!ev;
+    const cid = ev ? ev.cal : (calById(calId) ? calId : defaultAddCal());
+    $('#evSheetTitle').textContent = ev ? '予定を編集' : '予定を追加';
+    $('#evCopyNote').hidden = true;
+    $('#evTitle').value = ev ? ev.title : '';
+    renderPick(cid);
+    $('#evDate').value = ev ? ev.date : (date || defaultDate());
+    const allDay = ev ? ev.allDay : false;
+    $('#evAllDay').checked = allDay;
+    const tm = ev && !ev.allDay ? ev : lastTimes(cid);
+    $('#evStart').value = tm.start || '10:00';
+    $('#evEnd').value = tm.end || '12:00';
+    renderNotifyOptions(allDay, ev ? ev.notify : lastNotify(cid, allDay));
+    $('#evMemo').value = ev ? ev.memo : '';
+    $('#evDelete').hidden = !ev; $('#evCopy').hidden = !ev;
+    $('#evConfirm').hidden = true; $('#evActions').hidden = false; $('#evErr').hidden = true;
+    syncForm();
+    openSheet('#evSheet', '#evTitle');
+  }
+  function syncForm() {
+    const allDay = $('#evAllDay').checked;
+    $('#timeRow').hidden = allDay;
+    const s = toMin($('#evStart').value), e = toMin($('#evEnd').value);
+    const hint = $('#evHint');
+    const overnight = !allDay && s != null && e != null && e < s;
+    hint.textContent = overnight ? `終了は翌日の${$('#evEnd').value}として保存します` : '';
+    hint.hidden = !overnight;
+    const notify = $('#evNotify').value, nh = $('#evNotifyHint');
+    let msg = '';
+    if (notify) {
+      const date = $('#evDate').value;
+      const at = /^\d{4}-\d{2}-\d{2}$/.test(date) ? fireAt({ notify, date, allDay, start: $('#evStart').value }) : null;
+      if (at != null && at <= Date.now()) msg = 'この通知の時刻はもう過ぎているため、通知は届きません。';
+      else if (!pushOn()) msg = '通知を受け取るには、右上の歯車（設定）から通知をオンにしてください。';
+    }
+    nh.textContent = msg; nh.hidden = !msg;
+  }
+
+  /* calendar sheet */
+  let calEditId = null, calPos = 0;
+  function calErr(msg) { const p = $('#calErr'); p.textContent = msg; p.hidden = false; }
+  function renderSwatches(sel) {
+    const box = $('#calColors');
+    box.replaceChildren();
+    for (const [k, label] of COLORS) {
+      box.append(h('label', { class: 'sw', style: cvar(k), title: label },
+        h('input', { type: 'radio', name: 'calColor', id: `calColor-${k}`, value: k, checked: k === sel, 'aria-label': label }),
+        h('span', { 'aria-hidden': 'true' })));
+    }
+  }
+  function syncPos() {
+    const n = S.cals.length;
+    $('#calPos').textContent = `${n}個中 ${calPos + 1}番目`;
+    $('#calUp').disabled = calPos <= 0;
+    $('#calDown').disabled = calPos >= n - 1;
+  }
+  function openCalSheet(calId) {
+    const c = calId ? calById(calId) : null;
+    if (!c && S.cals.length >= MAX_CALS) { toast(`カレンダーは${MAX_CALS}個まで作れます`); return; }
+    $('#calSheetTitle').textContent = c ? 'カレンダーの編集' : '新しいカレンダー';
+    $('#calName').value = c ? c.name : '';
+    const used = new Set(S.cals.map(x => x.color));
+    renderSwatches(c ? c.color : (COLOR_KEYS.find(k => !used.has(k)) || 'gray'));
+    $('#calOrderField').hidden = !c || S.cals.length < 2;
+    if (c) { calPos = S.cals.indexOf(c); syncPos(); }
+    $('#calDelete').hidden = !c;
+    $('#calSave').textContent = c ? '保存' : '作成';
+    $('#calErr').hidden = true; $('#calConfirm').hidden = true; $('#calActions').hidden = false;
+    openSheet('#calSheet', '#calName');
+    calEditId = c ? c.id : null;
+  }
+
+  /* ---------- wiring ---------- */
+  $('#prevBtn').addEventListener('click', () => shiftMonth(-1));
+  $('#nextBtn').addEventListener('click', () => shiftMonth(1));
+  $('#todayBtn').addEventListener('click', () => { const t = new Date(); setMonth(t.getFullYear(), t.getMonth()); render(); });
+  $('#monthBtn').addEventListener('click', () => { ymYear = S.y; renderYm(); openSheet('#ymSheet'); });
+  $('#ymClose').addEventListener('click', closeSheets);
+  $('#ymPrev').addEventListener('click', () => { if (ymYear > MIN_Y) { ymYear--; renderYm(); } });
+  $('#ymNext').addEventListener('click', () => { if (ymYear < MAX_Y) { ymYear++; renderYm(); } });
+  $('#ymYear').addEventListener('change', e => { ymYear = Number(e.target.value); renderYm(); });
+  $('#ymMonths').addEventListener('click', e => {
+    const b = e.target.closest('[data-m]');
+    if (!b) return;
+    closeSheets();
+    setMonth(ymYear, Number(b.dataset.m));
+    render();
+  });
+  $('#switcher').addEventListener('click', () => {
+    if (!S.cals.length) { openCalSheet(null); return; }
+    renderPickList();
+    openSheet('#pickSheet');
+  });
+  $('#pickClose').addEventListener('click', closeSheets);
+  $('#pickNew').addEventListener('click', () => openCalSheet(null));
+  $('#pickList').addEventListener('click', e => {
+    const b = e.target.closest('[data-pick]');
+    if (!b) return;
+    const id = b.dataset.pick;
+    closeSheets();
+    selectCal(id);
+  });
+  $('#cards').addEventListener('click', e => {
+    const cell = e.target.closest('.cell');
+    if (cell) { openDay(cell.closest('.card').dataset.cal, cell.dataset.date); return; }
+    const leg = e.target.closest('[data-pick]');
+    if (leg) { selectCal(leg.dataset.pick); return; }
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const card = b.closest('.card'), calId = card ? card.dataset.cal : null;
+    if (b.dataset.act === 'add') openEventSheet(null, calId, defaultDate());
+    else if (b.dataset.act === 'edit') openCalSheet(calId);
+    else if (b.dataset.act === 'new-cal') openCalSheet(null);
+  });
+  $('#scrim').addEventListener('click', closeSheets);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#scrim').hidden) closeSheets(); });
+  wideMQ.addEventListener('change', render);
+
+  let touch = null;
+  $('#cards').addEventListener('touchstart', e => {
+    if (!e.target.closest('.grid')) { touch = null; return; }
+    const t = e.touches[0]; touch = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  $('#cards').addEventListener('touchend', e => {
+    if (!touch) return;
+    const t = e.changedTouches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) shiftMonth(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  // day sheet
+  $('#dayClose').addEventListener('click', closeSheets);
+  $('#dayAdd').addEventListener('click', () => { if (dayCtx) openEventSheet(null, dayCtx.calId, dayCtx.date); });
+  $('#dayList').addEventListener('click', e => {
+    const b = e.target.closest('[data-id]');
+    if (!b) return;
+    const ev = S.events.get(b.dataset.id);
+    if (ev) openEventSheet(ev);
+  });
+
+  // event sheet
+  for (const id of ['#evClose', '#evCancel']) $(id).addEventListener('click', closeSheets);
+  $('#evCalPick').addEventListener('change', () => {
+    if (!editingId && !timesTouched) { const t = lastTimes(pickedCal().id); $('#evStart').value = t.start; $('#evEnd').value = t.end; }
+    if (!editingId && !notifyTouched) renderNotifyOptions($('#evAllDay').checked, lastNotify(pickedCal().id, $('#evAllDay').checked));
+    syncForm();
+  });
+  for (const id of ['#evStart', '#evEnd']) $(id).addEventListener('input', () => { timesTouched = true; syncForm(); });
+  $('#evDate').addEventListener('input', syncForm);
+  $('#evNotify').addEventListener('change', () => { notifyTouched = true; syncForm(); });
+  $('#evAllDay').addEventListener('change', () => { renderNotifyOptions($('#evAllDay').checked, $('#evNotify').value); syncForm(); });
+  $('#evDelete').addEventListener('click', () => { $('#evConfirm').hidden = false; $('#evActions').hidden = true; $('#evConfirmNo').focus(); });
+  $('#evConfirmNo').addEventListener('click', () => { $('#evConfirm').hidden = true; $('#evActions').hidden = false; });
+  $('#evConfirmYes').addEventListener('click', () => { const id = editingId; closeSheets(); if (id) deleteEvent(id); });
+  $('#evCopy').addEventListener('click', () => {
+    editingId = null; timesTouched = true; notifyTouched = true;
+    $('#evSheetTitle').textContent = '予定を追加（コピー）';
+    $('#evDelete').hidden = true; $('#evCopy').hidden = true; $('#evCopyNote').hidden = false;
+    $('#evDate').focus();
+  });
+  $('#evForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const err = msg => { const p = $('#evErr'); p.textContent = msg; p.hidden = false; };
+    const cal = pickedCal(), date = $('#evDate').value, allDay = $('#evAllDay').checked;
+    const start = $('#evStart').value, end = $('#evEnd').value;
+    if (!cal) return err('カレンダーを選んでください。');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return err('日付を選んでください。');
+    if (date < `${MIN_Y}-01-01` || date > `${MAX_Y}-12-31`) return err(`${MIN_Y}年1月1日〜${MAX_Y}年12月31日の日付を選んでください。`);
+    if (!allDay && (toMin(start) == null || toMin(end) == null)) return err('開始と終了の時刻を入れてください。');
+    if (!allDay && start === end) return err('開始と終了が同じ時刻になっています。');
+    const data = {
+      cal: cal.id, title: $('#evTitle').value.trim().slice(0, 60), date, allDay,
+      start: allDay ? '' : start, end: allDay ? '' : end,
+      memo: $('#evMemo').value.trim().slice(0, 500), notify: $('#evNotify').value, updatedAt: Date.now(),
+    };
+    const id = editingId || newId();
+    closeSheets();
+    goToMonthOf(date);
+    if (S.sel !== ALL) { S.sel = cal.id; LS.set('selCal', cal.id); }   // まとめて表示中はそのまま
+    LS.set('lastCal', cal.id);
+    saveEvent(id, data);
+  });
+
+  // calendar sheet
+  for (const id of ['#calClose', '#calCancel']) $(id).addEventListener('click', closeSheets);
+  $('#calUp').addEventListener('click', () => { if (calPos > 0) { calPos--; syncPos(); } });
+  $('#calDown').addEventListener('click', () => { if (calPos < S.cals.length - 1) { calPos++; syncPos(); } });
+  $('#calDelete').addEventListener('click', () => {
+    const c = calById(calEditId);
+    if (!c) return;
+    const n = [...S.events.values()].filter(e => e.cal === c.id).length;
+    $('#calConfirmText').textContent = n ? `「${c.name}」と、その予定${n}件を削除しますか？元には戻せません。` : `「${c.name}」を削除しますか？`;
+    $('#calConfirm').hidden = false; $('#calActions').hidden = true;
+    $('#calConfirmNo').focus();
+  });
+  $('#calConfirmNo').addEventListener('click', () => { $('#calConfirm').hidden = true; $('#calActions').hidden = false; });
+  $('#calConfirmYes').addEventListener('click', () => {
+    const id = calEditId, c = calById(id);
+    closeSheets();
+    if (c) commitCals(S.cals.filter(x => x.id !== id), id, `「${c.name}」を削除しました`);
+  });
+  $('#calForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#calName').value.trim().slice(0, 16);
+    if (!name) { calErr('カレンダーの名前を入れてください。'); return; }
+    const r = document.querySelector('input[name="calColor"]:checked');
+    const color = r && COLOR_KEYS.includes(r.value) ? r.value : 'gray';
+    const list = cloneCals(S.cals);
+    let newCalId = null, msg;
+    if (calEditId) {
+      const i = list.findIndex(c => c.id === calEditId);
+      if (i < 0) { closeSheets(); return; }
+      const [c] = list.splice(i, 1);
+      c.name = name; c.color = color;
+      list.splice(Math.min(calPos, list.length), 0, c);
+      msg = '保存しました';
+    } else {
+      if (list.length >= MAX_CALS) { calErr(`カレンダーは${MAX_CALS}個まで作れます。`); return; }
+      newCalId = 'c' + newId();
+      list.push({ id: newCalId, name, color });
+      msg = `「${name}」を作りました`;
+    }
+    closeSheets();
+    if (newCalId) { S.sel = newCalId; LS.set('selCal', newCalId); }
+    commitCals(list, null, msg);
+  });
+
+  // settings sheet
+  $('#setBtn').addEventListener('click', () => {
+    $('#pushUrl').value = PUSH.url;
+    pushMsg(''); importErr(''); $('#importConfirm').hidden = true;
+    renderSettings();
+    openSheet('#setSheet');
+  });
+  $('#setClose').addEventListener('click', closeSheets);
+  $('#pushCheck').addEventListener('click', checkServer);
+  $('#pushOn').addEventListener('click', enablePush);
+  $('#pushTest').addEventListener('click', testPush);
+  $('#pushOff').addEventListener('click', disablePush);
+  $('#exportBtn').addEventListener('click', exportBackup);
+  $('#importBtn').addEventListener('click', () => $('#importFile').click());
+  $('#importFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (f) readImport(f);
+  });
+  $('#importNo').addEventListener('click', () => { $('#importConfirm').hidden = true; pendingImport = null; });
+  $('#importYes').addEventListener('click', () => {
+    if (!pendingImport) return;
+    S.cals = pendingImport.cals; S.events = pendingImport.events;
+    pendingImport = null;
+    const ok = persist();
+    closeSheets();
+    render();
+    toast(ok ? 'バックアップから戻しました' : SAVE_FAIL, ok ? 2600 : 5200);
+    scheduleSync(300);
+  });
+
+  /* ---------- 通知から開いたとき：その日の予定を出す ---------- */
+  function openFromUrl(u) {
+    let date = null;
+    try { date = new URL(u, location.href).searchParams.get('date'); } catch (e) { date = null; }
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !S.cals.length) return;
+    if (!$('#scrim').hidden) closeSheets();
+    goToMonthOf(date);
+    render();
+    if (eventsOn(ALL, date).length) openDay(ALL, date);
+  }
+
+  /* ---------- start ---------- */
+  loadAll();
+  render();
+  openFromUrl(location.href);
+  if (location.search) history.replaceState(null, '', location.pathname);
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => { /* 開発中のファイル表示などでは登録できない */ });
+    navigator.serviceWorker.ready.then(reg => { swReg = reg; });
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open-date') openFromUrl(e.data.url); });
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); scheduleSync(500); } });
+  window.addEventListener('online', () => scheduleSync(500));
+  scheduleSync(800);
+})();
+</script>
+</body>
+</html>
