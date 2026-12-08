@@ -80,6 +80,11 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .opt-sub{font-size:12.5px;color:var(--muted)}
 .opt-now{flex:none;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--on-accent)}
 .pick-sep{font-size:12px;font-weight:500;color:var(--muted);padding:8px 2px 0}
+.some-box{display:grid;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.some-box.now{border:2px solid var(--accent)}
+.some-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
+.some-box .pick input:checked+span::before{content:"✓";font-weight:700}
+.some-box .btn{white-space:normal;line-height:1.35}
 
 /* year/month sheet */
 .ym-year{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 14px}
@@ -262,7 +267,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     <p>はじめに</p>
     <ul>
       <li>いちばん上の「切り替え」を押すとカレンダーの一覧が出ます。見たいカレンダーを選ぶと、そのカレンダーだけが表示されます。</li>
-      <li>一覧のいちばん上の「すべてのカレンダー」を選ぶと、全部の予定を色分けしてまとめて見られます。</li>
+      <li>一覧のいちばん上の「すべてのカレンダー」を選ぶと、全部の予定を色分けしてまとめて見られます。「選んで表示」でチェックを付けると、見たいカレンダーだけをまとめて見られます。</li>
       <li>見本として「学校」「バイト」「遊び」を置いています。名前の変更や削除は、カレンダー名の横の「…」からできます。</li>
       <li>日付をタップすると予定を追加できます。予定ごとに通知を複数付けられます（例：1時間前＋1週間前から毎日20時）。</li>
       <li>予定はこのiPhoneの中だけに保存されます。右上の歯車（設定）から、通知の設定とバックアップができます。</li>
@@ -455,7 +460,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <button type="button" class="btn ghost sm" id="importNo">やめる</button>
     </div>
   </div>
-  <p class="hint">つかいわけカレンダー アプリ版 1.2</p>
+  <p class="hint">つかいわけカレンダー アプリ版 1.3</p>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -494,6 +499,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     { id: 'play', name: '遊び', color: 'pink' },
   ];
   const ALL = '*';   // 「すべてのカレンダー」をまとめて表示するときの選択値（カレンダーIDには使えない文字）
+  const SOME = '+';  // 選んだカレンダーだけをまとめて表示するときの選択値（同上）
   const MIN_Y = 2022, MAX_Y = 2100;
   const MIN_IDX = MIN_Y * 12, MAX_IDX = MAX_Y * 12 + 11;
   // 祝日：今の祝日法のルールで年ごとに計算する（春分・秋分は近似式による予測）
@@ -684,26 +690,44 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 
   /* ---------- state ---------- */
   const now = new Date();
+  // 「選んで表示」で前回選んだ組み合わせ（カレンダーIDの一覧）
+  function loadPicked() {
+    try {
+      const a = JSON.parse(LS.get('selSome') || '[]');
+      return Array.isArray(a) ? a.filter(x => typeof x === 'string') : [];
+    } catch (e) { return []; }
+  }
   const S = {
-    sel: LS.get('selCal') || '',
-    cals: [], events: new Map(), index: new Map(), allIndex: new Map(),
+    sel: LS.get('selCal') || '', picked: loadPicked(),
+    cals: [], events: new Map(), index: new Map(), allIndex: new Map(), someIndex: new Map(),
     fresh: false, storeError: false, syncError: false, pushLost: false,
     y: now.getFullYear(), m: now.getMonth(),
   };
   setMonth(S.y, S.m);
   const calById = id => S.cals.find(c => c.id === id);
   const isAll = () => S.sel === ALL && S.cals.length > 0;
-  const curCal = () => calById(S.sel) || S.cals[0] || null;
+  // 選んだ組み合わせのうち、今もあるカレンダー（並び順はカレンダーの並び順）
+  const somePicked = () => S.cals.filter(c => S.picked.includes(c.id));
+  const isSome = () => S.sel === SOME && somePicked().length >= 2;
+  // 削除などで組み合わせが1つだけになったら、残ったカレンダーを表示する
+  const curCal = () => calById(S.sel) || (S.sel === SOME && somePicked()[0]) || S.cals[0] || null;
   const eventsOn = (calId, date) => {
     if (calId === ALL) return S.allIndex.get(date) || [];
+    if (calId === SOME) return S.someIndex.get(date) || [];
     const m = S.index.get(calId); return (m && m.get(date)) || [];
   };
-  const defaultAddCal = () => (calById(LS.get('lastCal')) || S.cals[0]).id;
-  // すべて表示用の色：各カレンダーの色を円グラフ状に並べる（色名は決まった候補だけ）
-  function multiBg() {
-    const n = S.cals.length;
+  // 予定を追加するときに、はじめに選んでおくカレンダー（選んで表示中は、その中から）
+  const defaultAddCal = from => {
+    const list = from === SOME && somePicked().length ? somePicked() : S.cals;
+    const last = LS.get('lastCal');
+    return (list.find(c => c.id === last) || list[0]).id;
+  };
+  const joinNames = list => list.map(c => c.name).join('・');
+  // まとめて表示用の色：各カレンダーの色を円グラフ状に並べる（色名は決まった候補だけ）
+  function multiBg(list) {
+    const cals = list || S.cals, n = cals.length;
     if (!n) return '';
-    return 'background:conic-gradient(' + S.cals.map((c, i) => `var(--c-${c.color}) ${(i * 100 / n).toFixed(2)}% ${((i + 1) * 100 / n).toFixed(2)}%`).join(',') + ')';
+    return 'background:conic-gradient(' + cals.map((c, i) => `var(--c-${c.color}) ${(i * 100 / n).toFixed(2)}% ${((i + 1) * 100 / n).toFixed(2)}%`).join(',') + ')';
   }
 
   /* ---------- 端末内への保存 ---------- */
@@ -772,10 +796,13 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     // まとめて表示：同じ条件なら、カレンダーの並び順
     const allOrder = (a, b) => cmp(a.date, b.date) || cmp(b.last, a.last) || (b.allDay - a.allDay) || cmp(a.start, b.start) || (order.get(a.cal) - order.get(b.cal)) || (a.updatedAt - b.updatedAt);
     for (const a of all.values()) a.sort(allOrder);
-    S.index = index; S.allIndex = all;
+    const some = new Map(), picked = new Set(somePicked().map(c => c.id));
+    for (const [k, a] of all) { const f = a.filter(e => picked.has(e.cal)); if (f.length) some.set(k, f); }
+    S.index = index; S.allIndex = all; S.someIndex = some;
     renderHeader(); renderJump(); renderBanner(); renderCards();
     if (!$('#daySheet').hidden && dayCtx) {
-      if (dayCtx.calId === ALL ? S.cals.length : calById(dayCtx.calId)) renderDaySheet(); else closeSheets();
+      const ok = dayCtx.calId === ALL ? S.cals.length : dayCtx.calId === SOME ? picked.size : calById(dayCtx.calId);
+      if (ok) renderDaySheet(); else closeSheets();
     }
   }
 
@@ -796,6 +823,12 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       dot.style.cssText = multiBg();
       $('#swName').textContent = 'すべてのカレンダー';
       sw.setAttribute('aria-label', '表示中：すべてのカレンダーをまとめて表示。押すと切り替えられます');
+    } else if (isSome()) {
+      const cals = somePicked();
+      sw.style.cssText = '--c:var(--c-gray)';
+      dot.style.cssText = multiBg(cals);
+      $('#swName').textContent = joinNames(cals);
+      sw.setAttribute('aria-label', `表示中：選んだカレンダー（${joinNames(cals)}）。押すと切り替えられます`);
     } else {
       sw.style.cssText = cur ? cvar(cur.color) : '';
       dot.style.cssText = '';
@@ -811,8 +844,30 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     for (const e of S.events.values()) if (e.cal === calId && e.date <= last && e.last >= first) n++;
     return n;
   }
+  // 切り替え画面でチェックを付けている最中のカレンダー（画面を開くたびに、前回の組み合わせから始める）
+  let draftPick = new Set();
+  const draftIds = () => S.cals.filter(c => draftPick.has(c.id)).map(c => c.id);
+  function syncSomeBtn() {
+    const b = $('#pickList [data-some]');
+    if (!b) return;
+    const ids = draftIds(), n = ids.length;
+    b.disabled = !n;
+    b.textContent = !n ? '見たいカレンダーにチェックを付けてください'
+      : n === 1 ? `「${calById(ids[0]).name}」だけを表示`
+      : n === S.cals.length ? 'すべてのカレンダーを表示'
+      : `この${n}つを表示`;
+  }
+  function renderSomeBox(current) {
+    return h('li', null, h('div', { class: 'some-box' + (current ? ' now' : '') },
+      h('div', { class: 'some-head' }, h('span', { class: 'opt-name' }, '選んで表示'), current ? h('span', { class: 'opt-now' }, '表示中') : null),
+      h('div', { class: 'pick-row', role: 'group', 'aria-label': '一緒に表示するカレンダー' },
+        S.cals.map(c => h('label', { class: 'pick', style: cvar(c.color) },
+          h('input', { type: 'checkbox', name: 'someCal', id: `someCal-${c.id}`, value: c.id, checked: draftPick.has(c.id) }),
+          h('span', null, h('i', { class: 'dot' }), c.name)))),
+      h('button', { type: 'button', class: 'btn primary wide', 'data-some': true })));
+  }
   function renderPickList() {
-    const list = $('#pickList'), all = isAll(), cur = all ? null : curCal();
+    const list = $('#pickList'), all = isAll(), some = isSome(), cur = all || some ? null : curCal();
     list.replaceChildren();
     if (S.cals.length >= 2 || all) {
       const total = S.cals.reduce((n, c) => n + monthCount(c.id), 0);
@@ -821,6 +876,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
         h('span', { class: 'opt-main' }, h('span', { class: 'opt-name' }, 'すべてのカレンダー'),
           h('span', { class: 'opt-sub' }, `まとめて色分け表示・${S.m + 1}月の予定 計${total}件`)),
         all ? h('span', { class: 'opt-now' }, '表示中') : null)));
+      // 2つしかないと「すべて」か「1つ」になるので、3つ以上のときに出す
+      if (S.cals.length >= 3) list.append(renderSomeBox(some));
       list.append(h('li', { class: 'pick-sep' }, '1つずつ見る'));
     }
     for (const c of S.cals) {
@@ -832,6 +889,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     }
     $('#pickNew').hidden = S.cals.length >= MAX_CALS;
     $('#pickEmpty').hidden = S.cals.length > 0;
+    syncSomeBtn();
   }
 
   function renderBanner() {
@@ -857,18 +915,20 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       wrap.replaceChildren(frag);
       return;
     }
-    if (isAll()) {
-      const total = S.cals.reduce((n, c) => n + monthCount(c.id), 0);
-      const card = h('section', { class: 'card', id: 'card-all', 'data-cal': ALL, style: '--c:var(--c-gray)', 'aria-label': 'すべてのカレンダーをまとめて表示' });
+    if (isAll() || isSome()) {
+      const some = isSome(), cals = some ? somePicked() : S.cals;
+      const name = some ? joinNames(cals) : 'すべてのカレンダー';
+      const total = cals.reduce((n, c) => n + monthCount(c.id), 0);
+      const card = h('section', { class: 'card', id: some ? 'card-some' : 'card-all', 'data-cal': some ? SOME : ALL, style: '--c:var(--c-gray)', 'aria-label': some ? `選んだカレンダー（${name}）をまとめて表示` : 'すべてのカレンダーをまとめて表示' });
       card.append(h('div', { class: 'card-head' },
-        h('h2', { class: 'card-title' }, h('i', { class: 'dot', style: multiBg() }), h('span', { class: 'card-name' }, 'すべてのカレンダー'), h('span', { class: 'card-cnt' }, `${S.m + 1}月 ${total}件`)),
+        h('h2', { class: 'card-title' }, h('i', { class: 'dot', style: multiBg(cals) }), h('span', { class: 'card-name' }, name), h('span', { class: 'card-cnt' }, `${S.m + 1}月 ${total}件`)),
         h('button', { type: 'button', class: 'icon-btn', 'data-act': 'add', 'aria-label': '予定を追加（入れるカレンダーは追加画面で選べます）' }, icon('plus'))));
       card.append(h('div', { class: 'legend' },
-        S.cals.map(c => h('button', { type: 'button', class: 'leg', 'data-pick': c.id, style: cvar(c.color), 'aria-label': `${c.name}（${S.m + 1}月 ${monthCount(c.id)}件）。押すと${c.name}だけを表示` },
+        cals.map(c => h('button', { type: 'button', class: 'leg', 'data-pick': c.id, style: cvar(c.color), 'aria-label': `${c.name}（${S.m + 1}月 ${monthCount(c.id)}件）。押すと${c.name}だけを表示` },
           h('i', { class: 'dot' }), c.name, h('span', { class: 'leg-n', 'aria-hidden': 'true' }, `${monthCount(c.id)}件`))),
-        h('p', { class: 'legend-hint' }, '色はカレンダーごとに分かれています。名前を押すと、そのカレンダーだけの表示に切り替わります。')));
+        h('p', { class: 'legend-hint' }, some ? '選んだカレンダーだけを表示しています。選び直すには、上の「切り替え」を押してください。' : '色はカレンダーごとに分かれています。名前を押すと、そのカレンダーだけの表示に切り替わります。')));
       card.append(h('div', { class: 'dow', 'aria-hidden': 'true' }, WD.map(w => h('span', null, w))));
-      card.append(buildGrid(null, S.allIndex));
+      card.append(buildGrid(null, some ? S.someIndex : S.allIndex, name));
       frag.append(card);
       wrap.replaceChildren(frag);
       return;
@@ -911,9 +971,9 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     for (let r = 0, si = 0; r <= top || si < singles.length; r++) rows.push(at.has(r) ? at.get(r) : (si < singles.length ? singles[si++] : null));
     return rows;
   }
-  // c が null のときは「すべて」表示：予定ごとにそのカレンダーの色を付ける
-  function buildGrid(c, byDate) {
-    const multi = !c, gridName = multi ? 'すべてのカレンダー' : c.name;
+  // c が null のときは「まとめて」表示（すべて／選んだもの）：予定ごとにそのカレンダーの色を付ける
+  function buildGrid(c, byDate, name) {
+    const multi = !c, gridName = multi ? name : c.name;
     const grid = h('div', { class: 'grid' });
     const offset = new Date(S.y, S.m, 1).getDay();
     const dim = new Date(S.y, S.m + 1, 0).getDate();
@@ -982,12 +1042,25 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     const t = new Date();
     return (t.getFullYear() === S.y && t.getMonth() === S.m) ? todayKey() : keyOf(S.y, S.m, 1);
   }
+  // 今の表示を表す文字列（切り替わったかどうかの判定に使う）
+  const viewKey = () => (isAll() ? ALL : isSome() ? SOME + somePicked().map(c => c.id).join() : (curCal() || {}).id);
   function selectCal(calId) {
     if (calId === ALL ? !S.cals.length : !calById(calId)) return;
-    const before = isAll() ? ALL : (curCal() || {}).id;
+    const before = viewKey();
     S.sel = calId; LS.set('selCal', calId);
     render();
-    if (before !== calId) toast(calId === ALL ? 'すべてのカレンダーをまとめて表示しています' : `「${calById(calId).name}」に切り替えました`, 1800);
+    if (before !== viewKey()) toast(calId === ALL ? 'すべてのカレンダーをまとめて表示しています' : `「${calById(calId).name}」に切り替えました`, 1800);
+  }
+  // 「選んで表示」：1つならそのカレンダー、全部なら「すべて」にする。2つ以上の組み合わせは覚えておく
+  function showPicked(ids) {
+    if (!ids.length) return;
+    if (ids.length === 1) { selectCal(ids[0]); return; }
+    if (ids.length === S.cals.length) { selectCal(ALL); return; }
+    const before = viewKey();
+    S.picked = ids; LS.set('selSome', JSON.stringify(ids));
+    S.sel = SOME; LS.set('selCal', SOME);
+    render();
+    if (before !== viewKey()) toast(`選んだ${ids.length}つのカレンダーを表示しています`, 1800);
   }
 
   /* ---------- saving ---------- */
@@ -1269,14 +1342,15 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   }
   function renderDaySheet() {
     const { calId, date } = dayCtx;
-    const multi = calId === ALL, c = multi ? null : calById(calId);
+    const some = calId === SOME, multi = calId === ALL || some, c = multi ? null : calById(calId);
     const { y, m, d } = parseKey(date);
     const wd = new Date(y, m, d).getDay(), hol = holidayName(date);
     $('#dayTitle').textContent = `${m + 1}月${d}日（${WD[wd]}）`;
     const badge = $('#dayCal');
     if (multi) {
+      const cals = some ? somePicked() : S.cals;
       badge.style.cssText = '--c:var(--c-gray)';
-      badge.replaceChildren(h('i', { class: 'dot', style: multiBg() }), 'すべて');
+      badge.replaceChildren(h('i', { class: 'dot', style: multiBg(cals) }), !some ? 'すべて' : cals.length <= 2 ? joinNames(cals) : `選んだ${cals.length}つ`);
     } else {
       badge.style.cssText = cvar(c.color);
       badge.replaceChildren(h('i', { class: 'dot' }), c.name);
@@ -1422,7 +1496,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     if (!S.cals.length) return;
     editingId = ev ? ev.id : null;
     timesTouched = !!ev; notifyTouched = !!ev;
-    const cid = ev ? ev.cal : (calById(calId) ? calId : defaultAddCal());
+    const cid = ev ? ev.cal : (calById(calId) ? calId : defaultAddCal(calId));
     $('#evSheetTitle').textContent = ev ? '予定を編集' : '予定を追加';
     $('#evCopyNote').hidden = true;
     $('#evTitle').value = ev ? ev.title : '';
@@ -1537,17 +1611,29 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   });
   $('#switcher').addEventListener('click', () => {
     if (!S.cals.length) { openCalSheet(null); return; }
+    draftPick = new Set(somePicked().map(c => c.id));
     renderPickList();
     openSheet('#pickSheet');
   });
   $('#pickClose').addEventListener('click', closeSheets);
   $('#pickNew').addEventListener('click', () => openCalSheet(null));
   $('#pickList').addEventListener('click', e => {
+    if (e.target.closest('[data-some]')) {
+      const ids = draftIds();
+      closeSheets();
+      showPicked(ids);
+      return;
+    }
     const b = e.target.closest('[data-pick]');
     if (!b) return;
     const id = b.dataset.pick;
     closeSheets();
     selectCal(id);
+  });
+  $('#pickList').addEventListener('change', e => {
+    if (e.target.name !== 'someCal') return;
+    if (e.target.checked) draftPick.add(e.target.value); else draftPick.delete(e.target.value);
+    syncSomeBtn();
   });
   $('#cards').addEventListener('click', e => {
     const cell = e.target.closest('.cell');
@@ -1669,7 +1755,9 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     const id = editingId || newId();
     closeSheets();
     goToMonthOf(date);
-    if (S.sel !== ALL) { S.sel = cal.id; LS.set('selCal', cal.id); }   // まとめて表示中はそのまま
+    // まとめて表示中はそのまま（選んで表示中は、保存先がその中にあればそのまま）
+    const keep = S.sel === ALL || (isSome() && S.picked.includes(cal.id));
+    if (!keep) { S.sel = cal.id; LS.set('selCal', cal.id); }
     LS.set('lastCal', cal.id);
     saveEvent(id, data);
   });
