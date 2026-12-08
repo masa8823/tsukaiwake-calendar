@@ -109,8 +109,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:11px;font-weight:500;text-align:center;color:var(--muted);padding:5px 0;border-bottom:1px solid var(--line)}
 .dow span:first-child{color:var(--sun)}
 .dow span:last-child{color:var(--sat)}
-.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);touch-action:pan-y}
-.cell{appearance:none;-webkit-appearance:none;border:0;margin:0;border-radius:0;background:var(--surface);color:var(--ink);text-align:left;padding:3px 2px 4px;min-height:70px;display:flex;flex-direction:column;align-items:stretch;gap:2px;cursor:pointer;min-width:0;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.grid{--cpx:2px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);touch-action:pan-y}
+.cell{appearance:none;-webkit-appearance:none;border:0;margin:0;border-radius:0;background:var(--surface);color:var(--ink);text-align:left;padding:3px var(--cpx) 4px;min-height:70px;display:flex;flex-direction:column;align-items:stretch;gap:2px;cursor:pointer;min-width:0;overflow:visible;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cell:focus-visible{outline-offset:-2px}
 .cell .d{align-self:center;font-family:var(--font-num);font-size:13px;font-weight:500;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums;flex:none}
 .cell.sun .d,.cell.hol .d{color:var(--sun)}
@@ -121,6 +121,11 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 @media (hover:hover){.cell:hover{background:var(--soft)}}
 .evbar{display:block;flex:none;font-size:10.5px;line-height:15px;height:15px;padding:0 3px;border-radius:4px;white-space:nowrap;overflow:hidden;background:color-mix(in srgb,var(--c) var(--tint),var(--surface));color:var(--ink)}
 .evbar.multi{box-shadow:inset 3px 0 0 var(--c);padding-left:5px}
+/* 日をまたぐ予定：となりのマスとつながって見えるよう、つながる側の角を消してマスの端まで伸ばす（右側はマスの境目の線の上まで） */
+.evbar.cont-l{margin-left:calc(-1 * var(--cpx));border-top-left-radius:0;border-bottom-left-radius:0}
+.evbar.cont-r{margin-right:calc(-1 * var(--cpx) - 1px);border-top-right-radius:0;border-bottom-right-radius:0}
+.evbar.multi.cont-l{box-shadow:none;padding-left:3px}
+.evbar.gap{visibility:hidden}
 .bar-t{font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--muted);margin-right:4px}
 .more{font-size:10px;line-height:13px;color:var(--muted);padding-left:3px}
 .none{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 20px;display:grid;justify-items:center;gap:8px;text-align:center}
@@ -128,7 +133,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .none .none-title{color:var(--ink);font-weight:700;font-size:16px}
 .foot{margin:0;font-size:11.5px;color:var(--muted)}
 @media (min-width:880px){
-  .cell{min-height:92px;padding:4px 4px 6px}
+  .grid{--cpx:4px}
+  .cell{min-height:92px;padding:4px var(--cpx) 6px}
   .evbar{font-size:11.5px;line-height:17px;height:17px}
 }
 
@@ -165,8 +171,11 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .sheet input::-webkit-date-and-time-value{text-align:left}
 .sheet textarea{resize:vertical;line-height:1.5}
 .sheet input:focus,.sheet textarea:focus,.sheet select:focus{outline:2px solid var(--accent);outline-offset:1px}
-.row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
-.time-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dt-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:-8px}
+.dt-cap{font-size:12px;font-weight:500;color:var(--muted)}
+.dt-row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}
+.form.allday .dt-row{grid-template-columns:minmax(0,1fr)}
+.form.allday .tm{display:none}
 .switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:14px;font-weight:500}
 .switch input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s;flex:none}
 .switch input::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px var(--shadow);transition:translate .15s}
@@ -185,14 +194,14 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .confirm p{margin:0;flex:1 1 100%;font-size:14px;font-weight:500}
 .day-list{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .day-list li+li{border-top:1px solid var(--line)}
-.ev{appearance:none;-webkit-appearance:none;border:0;background:none;width:100%;display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;padding:12px 14px;text-align:left;cursor:pointer;color:var(--ink)}
+.ev{appearance:none;-webkit-appearance:none;border:0;background:none;width:100%;display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;padding:12px 14px;text-align:left;cursor:pointer;color:var(--ink)}
 .ev.multi{box-shadow:inset 4px 0 0 var(--c)}
 @media (hover:hover){.ev:hover{background:var(--soft)}}
 .ev-time{display:flex;flex-direction:column;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:13.5px;line-height:1.4}
 .ev-time span+span{color:var(--muted)}
 .ev-main{display:grid;gap:2px;min-width:0}
 .ev-title{font-weight:700;font-size:15px;overflow-wrap:anywhere}
-.ev-memo,.ev-notify{font-size:12.5px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.ev-memo,.ev-notify,.ev-span{font-size:12.5px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
 .ev-cal{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--muted)}
 .ev-cal .dot{width:8px;height:8px}
 .swatches{display:flex;flex-wrap:wrap;gap:12px;padding:4px 2px}
@@ -298,13 +307,17 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     <p class="hint" id="evCopyNote" hidden>コピーしました。日付を選び直して保存してください。</p>
     <label class="field" for="evTitle"><span>タイトル</span><input id="evTitle" type="text" maxlength="60" autocomplete="off" placeholder="例：シフト、ゼミ、カラオケ"></label>
     <div class="field"><span id="evCalLabel">入れるカレンダー</span><div class="pick-row" id="evCalPick" role="radiogroup" aria-labelledby="evCalLabel"></div></div>
-    <div class="row2">
-      <label class="field" for="evDate"><span>日付</span><input id="evDate" type="date" min="2022-01-01" max="2100-12-31" required></label>
+    <div class="dt-head">
+      <span class="dt-cap">日時</span>
       <label class="switch" for="evAllDay"><input id="evAllDay" type="checkbox"><span>終日</span></label>
     </div>
-    <div class="time-row" id="timeRow">
-      <label class="field" for="evStart"><span>開始</span><input id="evStart" type="time"></label>
-      <label class="field" for="evEnd"><span>終了</span><input id="evEnd" type="time"></label>
+    <div class="dt-row">
+      <label class="field" for="evDate"><span>開始日</span><input id="evDate" type="date" min="2022-01-01" max="2100-12-31" required></label>
+      <label class="field tm" for="evStart"><span>開始時刻</span><input id="evStart" type="time"></label>
+    </div>
+    <div class="dt-row">
+      <label class="field" for="evEndDate"><span>終了日</span><input id="evEndDate" type="date" min="2022-01-01" max="2100-12-31" required></label>
+      <label class="field tm" for="evEnd"><span>終了時刻</span><input id="evEnd" type="time"></label>
     </div>
     <p class="hint" id="evHint" hidden></p>
     <label class="field" for="evNotify"><span>通知</span><select id="evNotify"></select></label>
@@ -408,7 +421,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <button type="button" class="btn ghost sm" id="importNo">やめる</button>
     </div>
   </div>
-  <p class="hint">つかいわけカレンダー アプリ版 1.0</p>
+  <p class="hint">つかいわけカレンダー アプリ版 1.1</p>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -420,8 +433,24 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   const keyOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
   const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return { y, m: m - 1, d }; };
   const toMin = s => { const r = /^(\d{1,2}):(\d{2})/.exec(s || ''); return r ? Number(r[1]) * 60 + Number(r[2]) : null; };
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const addDays = (k, n) => { const p = parseKey(k), dt = new Date(p.y, p.m, p.d + n); return keyOf(dt.getFullYear(), dt.getMonth(), dt.getDate()); };
+  const dayDiff = (a, b) => { const p = parseKey(a), q = parseKey(b); return Math.round((Date.UTC(q.y, q.m, q.d) - Date.UTC(p.y, p.m, p.d)) / 864e5); };
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const MAX_SPAN = 31;   // 1つの予定の長さ（日数）の上限
 
   const WD = ['日', '月', '火', '水', '木', '金', '土'];
+  const dayLabel = k => { const { y, m, d } = parseKey(k); return `${m + 1}月${d}日（${WD[new Date(y, m, d).getDay()]}）`; };
+  // 予定の期間を文で表す（例：12月24日（木）18:00〜12月26日（土）10:00）
+  function spanLabel(e) {
+    const a = dayLabel(e.date);
+    if (e.allDay) return e.endDate === e.date ? `${a} 終日` : `${a}〜${dayLabel(e.endDate)} 終日`;
+    if (e.endDate === e.date) return `${a} ${e.start}〜${e.end}`;
+    if (e.endDate === addDays(e.date, 1)) return `${a} ${e.start}〜翌${e.end}`;
+    return `${a} ${e.start}〜${dayLabel(e.endDate)} ${e.end}`;
+  }
+  // カレンダーのマスに出す最後の日（0:00ちょうどに終わる予定は、その日のマスには出さない）
+  const lastDay = e => (!e.allDay && e.endDate > e.date && e.end === '00:00') ? addDays(e.endDate, -1) : e.endDate;
   const COLORS = [['blue', '青'], ['orange', 'オレンジ'], ['pink', 'ピンク'], ['green', '緑'], ['purple', '紫'], ['teal', '青緑'], ['yellow', '黄色'], ['gray', 'グレー']];
   const COLOR_KEYS = COLORS.map(c => c[0]);
   const MAX_CALS = 20;
@@ -480,7 +509,22 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     if (e.allDay || s == null || off == null) return null;
     return new Date(y, m, d, Math.floor(s / 60), s % 60 - off).getTime();
   }
-  const notifyLabel = e => ((e.allDay ? NOTIFY_ALLDAY : NOTIFY_TIMED).find(o => o[0] === e.notify) || ['', ''])[1];
+  // 何日もつづく予定：2日目からは毎朝8時にも通知する（その日の8時より前に終わる日は送らない）
+  const MORNING_H = 8;
+  function morningDays(e) {
+    const out = [];
+    if (!e.notify || e.endDate <= e.date) return out;
+    let endAt = null;
+    if (!e.allDay) { const p = parseKey(e.endDate), t = toMin(e.end) || 0; endAt = new Date(p.y, p.m, p.d, Math.floor(t / 60), t % 60).getTime(); }
+    const n = dayDiff(e.date, e.endDate);
+    for (let i = 1; i <= n; i++) {
+      const day = addDays(e.date, i), p = parseKey(day), at = new Date(p.y, p.m, p.d, MORNING_H, 0).getTime();
+      if (endAt != null && endAt <= at) break;
+      out.push({ n: i + 1, day, at });
+    }
+    return out;
+  }
+  const notifyLabel = e => ((e.allDay ? NOTIFY_ALLDAY : NOTIFY_TIMED).find(o => o[0] === e.notify) || ['', ''])[1] + (morningDays(e).length ? `（2日目からは毎朝${MORNING_H}時にも）` : '');
   const ICONS = {
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
@@ -498,7 +542,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const cloneCals = list => list.map(c => ({ ...c }));
   const stripCal = c => ({ id: c.id, name: String(c.name).slice(0, 16), color: c.color });
-  const stripEv = e => ({ id: e.id, cal: e.cal, title: e.title, date: e.date, allDay: e.allDay, start: e.start, end: e.end, memo: e.memo, notify: e.notify, updatedAt: e.updatedAt });
+  const stripEv = e => ({ id: e.id, cal: e.cal, title: e.title, date: e.date, endDate: e.endDate, allDay: e.allDay, start: e.start, end: e.end, memo: e.memo, notify: e.notify, updatedAt: e.updatedAt });
   const wideMQ = window.matchMedia('(min-width: 880px)');
   const finePointer = () => window.matchMedia('(pointer: fine)').matches;
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -506,18 +550,24 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
   function cleanEv(id, d) {
-    if (!d || typeof d !== 'object' || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return null;
+    if (!d || typeof d !== 'object' || typeof d.date !== 'string' || !DATE_RE.test(d.date)) return null;
     if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return null;
     const start = toMin(d.start) != null ? String(d.start).slice(0, 5) : '';
     const end = toMin(d.end) != null ? String(d.end).slice(0, 5) : '';
     const allDay = !!d.allDay || !start || !end;
     const notify = String(d.notify || '');
-    return {
-      id, cal: String(d.cal || ''), title: String(d.title || '').slice(0, 60), date: d.date, allDay,
+    // 終了日：ない（以前の予定）か開始日より前なら開始日。同じ日で終了時刻が開始より前なら翌日（翌朝までの予定）
+    let endDate = typeof d.endDate === 'string' && DATE_RE.test(d.endDate) && d.endDate > d.date ? d.endDate : d.date;
+    if (!allDay && endDate === d.date && toMin(end) < toMin(start)) endDate = addDays(d.date, 1);
+    if (dayDiff(d.date, endDate) >= MAX_SPAN) endDate = addDays(d.date, MAX_SPAN - 1);
+    const ev = {
+      id, cal: String(d.cal || ''), title: String(d.title || '').slice(0, 60), date: d.date, endDate, allDay,
       start: allDay ? '' : start, end: allDay ? '' : end,
       memo: String(d.memo || '').slice(0, 500), updatedAt: Number(d.updatedAt) || 0,
       notify: (allDay ? NOTIFY_ALLDAY : NOTIFY_TIMED).some(o => o[0] === notify) ? notify : '',
     };
+    ev.last = lastDay(ev);   // マスに出す最後の日（保存はしない）
+    return ev;
   }
   function cleanCals(list) {
     const out = [], seen = new Set();
@@ -601,21 +651,24 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   const cvar = color => `--c:var(--c-${color})`;
 
   /* ---------- render ---------- */
-  const evOrder = (a, b) => (b.allDay - a.allDay) || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0) || (a.updatedAt - b.updatedAt);
+  // 並び順：前の日から続いている予定→長い予定→終日→開始時刻
+  const evOrder = (a, b) => cmp(a.date, b.date) || cmp(b.last, a.last) || (b.allDay - a.allDay) || cmp(a.start, b.start) || (a.updatedAt - b.updatedAt);
   function render() {
     const index = new Map(), all = new Map();
     const order = new Map(S.cals.map((c, i) => [c.id, i]));
+    const put = (map, k, e) => { let a = map.get(k); if (!a) map.set(k, a = []); a.push(e); };
     for (const e of S.events.values()) {
       let byDate = index.get(e.cal);
       if (!byDate) index.set(e.cal, byDate = new Map());
-      let a = byDate.get(e.date);
-      if (!a) byDate.set(e.date, a = []);
-      a.push(e);
-      if (order.has(e.cal)) { let b = all.get(e.date); if (!b) all.set(e.date, b = []); b.push(e); }
+      // 日をまたぐ予定は、かかっている日すべてに入れる
+      for (let k = e.date, i = 0; k <= e.last && i < MAX_SPAN; k = addDays(k, 1), i++) {
+        put(byDate, k, e);
+        if (order.has(e.cal)) put(all, k, e);
+      }
     }
     for (const byDate of index.values()) for (const a of byDate.values()) a.sort(evOrder);
-    // まとめて表示：終日→開始時刻→カレンダーの並び順
-    const allOrder = (a, b) => (b.allDay - a.allDay) || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0) || (order.get(a.cal) - order.get(b.cal)) || (a.updatedAt - b.updatedAt);
+    // まとめて表示：同じ条件なら、カレンダーの並び順
+    const allOrder = (a, b) => cmp(a.date, b.date) || cmp(b.last, a.last) || (b.allDay - a.allDay) || cmp(a.start, b.start) || (order.get(a.cal) - order.get(b.cal)) || (a.updatedAt - b.updatedAt);
     for (const a of all.values()) a.sort(allOrder);
     S.index = index; S.allIndex = all;
     renderHeader(); renderJump(); renderBanner(); renderCards();
@@ -649,10 +702,11 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     }
     if (!$('#pickSheet').hidden) renderPickList();
   }
+  // 表示中の月にかかっている予定の数（日をまたぐ予定も1件と数える）
   function monthCount(calId) {
-    const prefix = `${S.y}-${pad(S.m + 1)}-`, byDate = S.index.get(calId);
+    const first = keyOf(S.y, S.m, 1), last = keyOf(S.y, S.m, new Date(S.y, S.m + 1, 0).getDate());
     let n = 0;
-    if (byDate) for (const [k, a] of byDate) if (k.startsWith(prefix)) n += a.length;
+    for (const e of S.events.values()) if (e.cal === calId && e.date <= last && e.last >= first) n++;
     return n;
   }
   function renderPickList() {
@@ -701,10 +755,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       wrap.replaceChildren(frag);
       return;
     }
-    const prefix = `${S.y}-${pad(S.m + 1)}-`;
     if (isAll()) {
-      let total = 0;
-      for (const [k, a] of S.allIndex) if (k.startsWith(prefix)) total += a.length;
+      const total = S.cals.reduce((n, c) => n + monthCount(c.id), 0);
       const card = h('section', { class: 'card', id: 'card-all', 'data-cal': ALL, style: '--c:var(--c-gray)', 'aria-label': 'すべてのカレンダーをまとめて表示' });
       card.append(h('div', { class: 'card-head' },
         h('h2', { class: 'card-title' }, h('i', { class: 'dot', style: multiBg() }), h('span', { class: 'card-name' }, 'すべてのカレンダー'), h('span', { class: 'card-cnt' }, `${S.m + 1}月 ${total}件`)),
@@ -721,8 +773,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     }
     const c = curCal();
     const byDate = S.index.get(c.id) || new Map();
-    let n = 0;
-    for (const [k, a] of byDate) if (k.startsWith(prefix)) n += a.length;
+    const n = monthCount(c.id);
     const card = h('section', { class: 'card', id: `card-${c.id}`, 'data-cal': c.id, style: cvar(c.color), 'aria-label': `${c.name}のカレンダー` });
     card.append(h('div', { class: 'card-head' },
       h('h2', { class: 'card-title' }, h('i', { class: 'dot' }), h('span', { class: 'card-name' }, c.name), h('span', { class: 'card-cnt' }, `${S.m + 1}月 ${n}件`)),
@@ -734,6 +785,30 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     wrap.replaceChildren(frag);
   }
 
+  // 1週間の中で、日をまたぐ予定に段（上から何本目か）を割り当てる。同じ予定は週の中で同じ段に並ぶ
+  function layoutSpans(keys, byDate) {
+    const spans = [], seen = new Set();
+    for (const k of keys) for (const e of byDate.get(k) || []) if (e.last > e.date && !seen.has(e.id)) { seen.add(e.id); spans.push(e); }
+    spans.sort((a, b) => cmp(a.date, b.date) || cmp(b.last, a.last) || (a.updatedAt - b.updatedAt));
+    const used = [], lane = new Map();
+    for (const e of spans) {
+      const a = e.date <= keys[0] ? 0 : keys.indexOf(e.date), b = e.last >= keys[6] ? 6 : keys.indexOf(e.last);
+      let l = 0;
+      while (used[l] && used[l].some((x, i) => x && i >= a && i <= b)) l++;
+      if (!used[l]) used[l] = Array(7).fill(false);
+      for (let i = a; i <= b; i++) used[l][i] = true;
+      lane.set(e.id, l);
+    }
+    return lane;
+  }
+  // 1マスに上から並べるもの：段が決まった予定はその段に、空いた段には1日だけの予定を詰める（null は空き）
+  function cellRows(evs, lane) {
+    const at = new Map(), singles = [];
+    for (const e of evs) { if (lane.has(e.id)) at.set(lane.get(e.id), e); else singles.push(e); }
+    const top = at.size ? Math.max(...at.keys()) : -1, rows = [];
+    for (let r = 0, si = 0; r <= top || si < singles.length; r++) rows.push(at.has(r) ? at.get(r) : (si < singles.length ? singles[si++] : null));
+    return rows;
+  }
   // c が null のときは「すべて」表示：予定ごとにそのカレンダーの色を付ける
   function buildGrid(c, byDate) {
     const multi = !c, gridName = multi ? 'すべてのカレンダー' : c.name;
@@ -742,22 +817,31 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     const dim = new Date(S.y, S.m + 1, 0).getDate();
     const weeks = Math.ceil((offset + dim) / 7);
     const tk = todayKey(), wide = wideMQ.matches, maxBars = wide ? 4 : 3;
-    for (let i = 0; i < weeks * 7; i++) {
-      const dt = new Date(S.y, S.m, 1 - offset + i);
-      const k = keyOf(dt.getFullYear(), dt.getMonth(), dt.getDate());
-      const wd = dt.getDay(), hol = holidayName(k), evs = byDate.get(k) || [];
-      const cls = ['cell', dt.getMonth() !== S.m && 'out', wd === 0 && 'sun', wd === 6 && 'sat', hol && 'hol', k === tk && 'today'].filter(Boolean).join(' ');
-      const label = `${gridName}、${dt.getMonth() + 1}月${dt.getDate()}日（${WD[wd]}）${hol ? ' ' + hol : ''}${k === tk ? ' 今日' : ''}、予定${evs.length}件`;
-      const cell = h('button', { type: 'button', class: cls, 'data-date': k, 'aria-label': label }, h('span', { class: 'd', 'aria-hidden': 'true' }, dt.getDate()));
-      const show = evs.length > maxBars ? maxBars - 1 : evs.length;
-      for (let j = 0; j < show; j++) {
-        const e = evs[j], ec = (multi ? calById(e.cal) : c) || c;
-        if (!ec) continue;
-        cell.append(h('span', { class: multi ? 'evbar multi' : 'evbar', style: multi ? cvar(ec.color) : null, 'aria-hidden': 'true' },
-          wide && !e.allDay ? h('span', { class: 'bar-t' }, e.start) : null, e.title || ec.name));
+    for (let w = 0; w < weeks; w++) {
+      const days = [];
+      for (let i = 0; i < 7; i++) days.push(new Date(S.y, S.m, 1 - offset + w * 7 + i));
+      const keys = days.map(dt => keyOf(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+      const lane = layoutSpans(keys, byDate);
+      for (let i = 0; i < 7; i++) {
+        const dt = days[i], k = keys[i];
+        const wd = dt.getDay(), hol = holidayName(k), evs = byDate.get(k) || [];
+        const cls = ['cell', dt.getMonth() !== S.m && 'out', wd === 0 && 'sun', wd === 6 && 'sat', hol && 'hol', k === tk && 'today'].filter(Boolean).join(' ');
+        const label = `${gridName}、${dt.getMonth() + 1}月${dt.getDate()}日（${WD[wd]}）${hol ? ' ' + hol : ''}${k === tk ? ' 今日' : ''}、予定${evs.length}件`;
+        const cell = h('button', { type: 'button', class: cls, 'data-date': k, 'aria-label': label }, h('span', { class: 'd', 'aria-hidden': 'true' }, dt.getDate()));
+        const rows = cellRows(evs, lane);
+        const show = rows.length > maxBars ? maxBars - 1 : rows.length;
+        for (let j = 0; j < show; j++) {
+          const e = rows[j], ec = e && ((multi ? calById(e.cal) : c) || c);
+          if (!ec) { cell.append(h('span', { class: 'evbar gap', 'aria-hidden': 'true' })); continue; }
+          const span = lane.has(e.id), head = !span || k === e.date || i === 0;   // 名前は初日と週の始まりにだけ出す
+          const bcls = ['evbar', multi && 'multi', span && k !== e.date && 'cont-l', span && k !== e.last && 'cont-r'].filter(Boolean).join(' ');
+          cell.append(h('span', { class: bcls, style: multi ? cvar(ec.color) : null, 'aria-hidden': 'true' },
+            head && wide && !e.allDay && k === e.date ? h('span', { class: 'bar-t' }, e.start) : null, head ? (e.title || ec.name) : null));
+        }
+        const hidden = rows.slice(show).filter(Boolean).length;
+        if (hidden) cell.append(h('span', { class: 'more', 'aria-hidden': 'true' }, `+${hidden}`));
+        grid.append(cell);
       }
-      if (evs.length > show) cell.append(h('span', { class: 'more', 'aria-hidden': 'true' }, `+${evs.length - show}`));
-      grid.append(cell);
     }
     return grid;
   }
@@ -848,12 +932,12 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   function buildReminders() {
     const t = Date.now(), out = [];
     for (const e of S.events.values()) {
-      const c = calById(e.cal), at = fireAt(e);
-      if (!c || at == null || at <= t) continue;
-      const { y, m, d } = parseKey(e.date);
-      const day = `${m + 1}月${d}日（${WD[new Date(y, m, d).getDay()]}）`;
-      const when = e.allDay ? `${day} 終日` : `${day} ${e.start}〜${toMin(e.end) < toMin(e.start) ? '翌' : ''}${e.end}`;
-      out.push({ id: e.id, at, title: e.title || c.name, body: `${c.name}｜${when}`, url: `./?date=${e.date}` });
+      const c = calById(e.cal);
+      if (!c || !e.notify) continue;
+      const title = e.title || c.name, body = `${c.name}｜${spanLabel(e)}`, at = fireAt(e);
+      if (at != null && at > t) out.push({ id: e.id, at, title, body, url: `./?date=${e.date}` });
+      // 2日目からの毎朝の通知（IDは「予定のID_d2」の形。通知サーバーのIDの決まり（80文字まで）に収める）
+      if (e.id.length <= 76) for (const x of morningDays(e)) if (x.at > t) out.push({ id: `${e.id}_d${x.n}`, at: x.at, title: `${title}（${x.n}日目）`, body, url: `./?date=${x.day}` });
     }
     out.sort((a, b) => a.at - b.at);
     return out.slice(0, 300);
@@ -1056,6 +1140,15 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 
   /* day sheet */
   let dayCtx = null;
+  // 日ごとの一覧の左側に出す時刻（日をまたぐ予定は、その日が何日目かも出す）
+  function timeCol(e, k) {
+    const n = `${dayDiff(e.date, k) + 1}日目`;
+    if (e.allDay) return e.endDate === e.date ? ['終日'] : ['終日', n];
+    if (e.endDate === e.date) return [e.start, e.end];
+    if (k === e.date) return [e.start, e.endDate === addDays(e.date, 1) ? `翌${e.end}` : `〜${parseKey(e.endDate).d}日`];
+    if (k === e.endDate) return [`〜${e.end}`, n];
+    return ['終日', n];
+  }
   function openDay(calId, date) {
     if (!eventsOn(calId, date).length) { openEventSheet(null, calId, date); return; }
     dayCtx = { calId, date };
@@ -1084,20 +1177,20 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     for (const e of evs) {
       const ec = calById(e.cal) || c;
       if (!ec) continue;
-      const overnight = !e.allDay && toMin(e.end) < toMin(e.start);
-      const time = e.allDay ? h('span', null, '終日') : [h('span', null, e.start), h('span', null, overnight ? `翌${e.end}` : e.end)];
+      const time = timeCol(e, date).map(s => h('span', null, s));
       list.append(h('li', null, h('button', { type: 'button', class: multi ? 'ev multi' : 'ev', 'data-id': e.id, style: multi ? cvar(ec.color) : null },
         h('span', { class: 'ev-time' }, time),
         h('span', { class: 'ev-main' },
           multi ? h('span', { class: 'ev-cal', style: cvar(ec.color) }, h('i', { class: 'dot' }), ec.name) : null,
           h('span', { class: 'ev-title' }, e.title || ec.name),
+          e.endDate !== e.date ? h('span', { class: 'ev-span' }, spanLabel(e)) : null,
           e.notify ? h('span', { class: 'ev-notify' }, `通知：${notifyLabel(e)}`) : null,
           e.memo ? h('span', { class: 'ev-memo' }, e.memo) : null))));
     }
   }
 
   /* event sheet */
-  let editingId = null, timesTouched = false, notifyTouched = false;
+  let editingId = null, timesTouched = false, notifyTouched = false, prevDate = '';
   function lastOf(calId, allDay) {
     let best = null;
     for (const e of S.events.values()) if (e.cal === calId && e.allDay === allDay && (!best || e.updatedAt > best.updatedAt)) best = e;
@@ -1135,6 +1228,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     $('#evTitle').value = ev ? ev.title : '';
     renderPick(cid);
     $('#evDate').value = ev ? ev.date : (date || defaultDate());
+    $('#evEndDate').value = ev ? ev.endDate : $('#evDate').value;
+    prevDate = $('#evDate').value;
     const allDay = ev ? ev.allDay : false;
     $('#evAllDay').checked = allDay;
     const tm = ev && !ev.allDay ? ev : lastTimes(cid);
@@ -1147,21 +1242,36 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     syncForm();
     openSheet('#evSheet', '#evTitle');
   }
+  // 入力中の内容を、保存するときと同じ形に整えたもの（日付が選ばれていなければ null）
+  function draftEv() {
+    const date = $('#evDate').value;
+    if (!DATE_RE.test(date)) return null;
+    return cleanEv('draft', { date, endDate: $('#evEndDate').value, allDay: $('#evAllDay').checked, start: $('#evStart').value, end: $('#evEnd').value, notify: $('#evNotify').value });
+  }
   function syncForm() {
     const allDay = $('#evAllDay').checked;
-    $('#timeRow').hidden = allDay;
+    $('#evForm').classList.toggle('allday', allDay);
+    const date = $('#evDate').value, endDate = $('#evEndDate').value;
+    $('#evEndDate').min = DATE_RE.test(date) ? date : `${MIN_Y}-01-01`;
     const s = toMin($('#evStart').value), e = toMin($('#evEnd').value);
+    const draft = draftEv();
+    let tip = '';
+    if (draft && DATE_RE.test(endDate)) {
+      if (endDate < date) tip = '終了日が開始日より前になっています。';
+      else if (dayDiff(date, endDate) >= MAX_SPAN) tip = `1つの予定は${MAX_SPAN}日間までです。`;
+      else if (!allDay && endDate === date && s != null && e != null && e < s) tip = `終了は翌日（${dayLabel(addDays(date, 1))}）の${$('#evEnd').value}として保存します。`;
+      else if (draft.endDate !== draft.date) tip = `${spanLabel(draft)}（${dayDiff(draft.date, draft.endDate) + 1}日間）`;
+    }
     const hint = $('#evHint');
-    const overnight = !allDay && s != null && e != null && e < s;
-    hint.textContent = overnight ? `終了は翌日の${$('#evEnd').value}として保存します` : '';
-    hint.hidden = !overnight;
-    const notify = $('#evNotify').value, nh = $('#evNotifyHint');
+    hint.textContent = tip; hint.hidden = !tip;
+    const nh = $('#evNotifyHint');
     let msg = '';
-    if (notify) {
-      const date = $('#evDate').value;
-      const at = /^\d{4}-\d{2}-\d{2}$/.test(date) ? fireAt({ notify, date, allDay, start: $('#evStart').value }) : null;
-      if (at != null && at <= Date.now()) msg = 'この通知の時刻はもう過ぎているため、通知は届きません。';
+    if (draft && draft.notify) {
+      const t = Date.now(), at = fireAt(draft), mornings = morningDays(draft), later = mornings.some(x => x.at > t);
+      if (at != null && at <= t && !later) msg = 'この通知の時刻はもう過ぎているため、通知は届きません。';
       else if (!pushOn()) msg = '通知を受け取るには、右上の歯車（設定）から通知をオンにしてください。';
+      else if (at != null && at <= t) msg = `最初の通知の時刻は過ぎています。これから来る日の朝${MORNING_H}時の通知は届きます。`;
+      else if (mornings.length) msg = `2日目からは、毎朝${MORNING_H}時にも通知します。`;
     }
     nh.textContent = msg; nh.hidden = !msg;
   }
@@ -1276,7 +1386,17 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     syncForm();
   });
   for (const id of ['#evStart', '#evEnd']) $(id).addEventListener('input', () => { timesTouched = true; syncForm(); });
-  $('#evDate').addEventListener('input', syncForm);
+  // 開始日を変えたら、終了日も同じ日数だけずらす（予定の長さを保つ）
+  $('#evDate').addEventListener('input', () => {
+    const d = $('#evDate').value, ed = $('#evEndDate').value;
+    if (DATE_RE.test(d)) {
+      if (DATE_RE.test(prevDate) && DATE_RE.test(ed)) $('#evEndDate').value = addDays(ed, dayDiff(prevDate, d));
+      else if (!DATE_RE.test(ed)) $('#evEndDate').value = d;
+      prevDate = d;
+    }
+    syncForm();
+  });
+  $('#evEndDate').addEventListener('input', syncForm);
   $('#evNotify').addEventListener('change', () => { notifyTouched = true; syncForm(); });
   $('#evAllDay').addEventListener('change', () => { renderNotifyOptions($('#evAllDay').checked, $('#evNotify').value); syncForm(); });
   $('#evDelete').addEventListener('click', () => { $('#evConfirm').hidden = false; $('#evActions').hidden = true; $('#evConfirmNo').focus(); });
@@ -1291,15 +1411,18 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   $('#evForm').addEventListener('submit', e => {
     e.preventDefault();
     const err = msg => { const p = $('#evErr'); p.textContent = msg; p.hidden = false; };
-    const cal = pickedCal(), date = $('#evDate').value, allDay = $('#evAllDay').checked;
+    const cal = pickedCal(), date = $('#evDate').value, endDate = $('#evEndDate').value, allDay = $('#evAllDay').checked;
     const start = $('#evStart').value, end = $('#evEnd').value;
     if (!cal) return err('カレンダーを選んでください。');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return err('日付を選んでください。');
-    if (date < `${MIN_Y}-01-01` || date > `${MAX_Y}-12-31`) return err(`${MIN_Y}年1月1日〜${MAX_Y}年12月31日の日付を選んでください。`);
+    if (!DATE_RE.test(date)) return err('開始日を選んでください。');
+    if (!DATE_RE.test(endDate)) return err('終了日を選んでください。');
+    if (date < `${MIN_Y}-01-01` || endDate > `${MAX_Y}-12-31`) return err(`${MIN_Y}年1月1日〜${MAX_Y}年12月31日の日付を選んでください。`);
+    if (endDate < date) return err('終了日が開始日より前になっています。');
+    if (dayDiff(date, endDate) >= MAX_SPAN) return err(`1つの予定は${MAX_SPAN}日間までです。終了日を選び直してください。`);
     if (!allDay && (toMin(start) == null || toMin(end) == null)) return err('開始と終了の時刻を入れてください。');
-    if (!allDay && start === end) return err('開始と終了が同じ時刻になっています。');
+    if (!allDay && endDate === date && start === end) return err('開始と終了が同じ時刻になっています。');
     const data = {
-      cal: cal.id, title: $('#evTitle').value.trim().slice(0, 60), date, allDay,
+      cal: cal.id, title: $('#evTitle').value.trim().slice(0, 60), date, endDate, allDay,
       start: allDay ? '' : start, end: allDay ? '' : end,
       memo: $('#evMemo').value.trim().slice(0, 500), notify: $('#evNotify').value, updatedAt: Date.now(),
     };
