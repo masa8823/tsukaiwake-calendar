@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>つかいわけカレンダー</title>
+<title>いろいろカレンダー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png" type="image/png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="つかいわけ">
+<meta name="apple-mobile-web-app-title" content="いろいろカレンダー">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
@@ -441,7 +441,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <li>このページを iPhone の Safari で開きます。</li>
       <li>画面下の共有ボタン（四角から上向きの矢印が出たマーク）を押します。</li>
       <li>「ホーム画面に追加」を押し、右上の「追加」を押します。</li>
-      <li>ホーム画面にできた「つかいわけ」のアイコンから開きます。</li>
+      <li>ホーム画面にできた「いろいろカレンダー」のアイコンから開きます。</li>
     </ol>
     <p class="hint">Safari で入れた予定と、ホーム画面のアプリで入れた予定は別々に保存されます。先にホーム画面に追加してから使ってください。</p>
   </div>
@@ -490,7 +490,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <li>祝日は今の祝日法のルールで計算しています。春分の日・秋分の日は計算による予測で、正式な日付は前の年の2月に発表されます。</li>
     </ul>
   </div>
-  <p class="hint">つかいわけカレンダー アプリ版 1.5</p>
+  <p class="hint">いろいろカレンダー アプリ版 1.6</p>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -1173,7 +1173,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       status = `通知はオンです。予約中の通知：${total}件` + (S.syncError ? '（サーバーにまだ送れていません）' : synced ? `（${fmtStamp(synced)} にサーバーへ送信済み）` : '')
         + (total > SEND_LIMIT ? `。通知サーバーには近い順に${SEND_LIMIT}件を預けています。残りは、日が近づいてからアプリを開いたときに送ります。` : '');
     } else if (Notification.permission === 'denied') {
-      status = '通知が許可されていません。iPhoneの「設定」→「通知」→「つかいわけ」で通知を許可してから、もう一度お試しください。';
+      status = '通知が許可されていません。iPhoneの「設定」→「通知」→「いろいろカレンダー」で通知を許可してから、もう一度お試しください。';
     } else if (PUSH.key) {
       status = '通知サーバーに接続できました。「通知をオンにする」を押してください。';
     } else {

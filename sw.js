@@ -1,5 +1,5 @@
-// つかいわけカレンダー：圏外でも開けるようにする仕組みと、通知の表示
-const CACHE = 'tsukaiwake-v6';
+// いろいろカレンダー：圏外でも開けるようにする仕組みと、通知の表示
+const CACHE = 'tsukaiwake-v7';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -42,7 +42,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'つかいわけカレンダー', {
+  event.waitUntil(self.registration.showNotification(data.title || 'いろいろカレンダー', {
     body: data.body || '',
     tag: data.tag || undefined,
     icon: './icon-192.png',
