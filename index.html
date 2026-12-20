@@ -260,6 +260,23 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .set-sec h3{font-size:15px}
 .help{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:14px}
 .toast{background:var(--toast-bg);color:var(--toast-ink);bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+/* 給料の見込み（カレンダーの一覧の下）と、設定のバイト先 */
+.pay-box{display:grid;gap:3px;padding:14px 0 2px;margin-top:14px;border-top:1px solid var(--line)}
+.pay-box h3{margin:0 0 4px;font-size:15px}
+.pay-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-variant-numeric:tabular-nums}
+.pay-line b{font-size:16px}
+.pay-line.sub{font-size:13px;color:var(--muted);padding-left:12px}
+.pay-line.sub span:last-child{flex:none}
+.pay-gap{height:8px}
+.place-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.place{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.place-head{display:flex;align-items:flex-end;gap:8px}
+.place-head .field{flex:1 1 auto}
+.place-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pay-days{display:flex;gap:6px}
+.sheet .pay-days select{flex:1 1 0;min-width:0}
+.sheet input:not([type=radio]):not([type=checkbox]):disabled,.sheet select:disabled,.pick input:disabled+span,.switch input:disabled{opacity:.55}
+.shift-url{font-size:13px!important;font-family:ui-monospace,Menlo,monospace}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -322,6 +339,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   <p class="hint" id="pickEmpty" hidden>まだカレンダーがありません。下のボタンから作ってください。</p>
   <ul class="pick-list" id="pickList"></ul>
   <button type="button" class="btn ghost wide" id="pickNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新しいカレンダーを作る</button>
+  <div class="pay-box" id="payBox" hidden></div>
 </section>
 
 <section class="sheet" id="daySheet" role="dialog" aria-modal="true" aria-labelledby="dayTitle" tabindex="-1" hidden>
@@ -344,6 +362,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <button type="button" class="icon-btn" id="evClose" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <p class="hint" id="evCopyNote" hidden>コピーしました。日付を選び直して保存してください。</p>
+    <p class="hint" id="evShiftNote" hidden>シフトボードから取り込んだシフトです。日時とバイト先は、シフトボードで直してください。休憩・メモ・通知は、ここで変えられます。</p>
     <label class="field" for="evTitle"><span>タイトル</span><input id="evTitle" type="text" maxlength="60" autocomplete="off" placeholder="例：シフト、ゼミ、カラオケ"></label>
     <div class="field"><span id="evCalLabel">入れるカレンダー</span><div class="pick-row" id="evCalPick" role="radiogroup" aria-labelledby="evCalLabel"></div></div>
     <div class="dt-head">
@@ -359,6 +378,10 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <label class="field tm" for="evEnd"><span>終了時刻</span><input id="evEnd" type="time"></label>
     </div>
     <p class="hint" id="evHint" hidden></p>
+    <div class="field" id="evPayRow" hidden>
+      <label class="field" for="evBrk"><span>休憩</span><select id="evBrk"></select></label>
+      <p class="hint" id="evPay"></p>
+    </div>
     <div class="field">
       <span id="evNotifyLabel">通知</span>
       <ul class="nlist" id="evNotifs" aria-labelledby="evNotifyLabel"></ul>
@@ -462,6 +485,34 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     </div>
   </div>
 
+  <div class="set-sec" id="shiftSec">
+    <h3>シフトボードの取り込み</h3>
+    <p class="status" id="shiftStatus"></p>
+    <label class="field" for="shiftCal"><span>シフトを入れるカレンダー（給料もこのカレンダーの予定で計算します）</span><select id="shiftCal"></select></label>
+    <label class="field" for="shiftUrl" id="shiftUrlBox" hidden><span>ショートカットに貼るURL（ほかの人には教えないでください）</span><input id="shiftUrl" class="shift-url" type="text" readonly autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="form-err" id="shiftMsg" role="alert" hidden></p>
+    <div class="confirm" id="shiftStopConfirm" hidden>
+      <p>取り込みをやめますか？取り込んだシフトは残りますが、今のURLは使えなくなります。</p>
+      <button type="button" class="btn danger sm" id="shiftStopYes">やめる</button>
+      <button type="button" class="btn ghost sm" id="shiftStopNo">続ける</button>
+    </div>
+    <div class="sheet-actions" id="shiftActions">
+      <button type="button" class="btn primary" id="shiftStart">取り込みを始める</button>
+      <button type="button" class="btn ghost" id="shiftCopy">URLをコピー</button>
+      <button type="button" class="btn ghost" id="shiftPullBtn">今すぐ取り込む</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn text-danger" id="shiftStop">取り込みをやめる</button>
+    </div>
+  </div>
+
+  <div class="set-sec" id="paySec">
+    <h3>給料</h3>
+    <p class="hint">上の「シフトを入れるカレンダー」の予定のうち、名前がバイト先と同じものを時給から計算します。深夜（22時〜翌5時）は25%増し、休憩は予定ごとに入れた分を引きます。土日祝の時給が空欄なら、ふだんの時給で計算します。</p>
+    <ul class="place-list" id="placeList"></ul>
+    <p class="hint" id="placeEmpty">バイト先がまだありません。シフトを取り込むと自動で加わります。手で加えることもできます。</p>
+    <button type="button" class="btn ghost" id="placeAdd">バイト先を追加</button>
+  </div>
+
   <div class="set-sec">
     <h3>バックアップ</h3>
     <p class="hint">予定はこのiPhoneの中だけに保存されています。ホーム画面のアイコンを削除すると予定も消えるので、ときどき書き出しておいてください。機種変更のときも、これで引き継げます。</p>
@@ -486,11 +537,13 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <li>日付を押すと、その日の予定を見たり追加したりできます。右上の「＋」でも追加できます。</li>
       <li>左右にスワイプすると月を移動できます。左上の年を押すと、年と月を選べます（2022年1月〜2100年12月）。</li>
       <li>予定ごとに通知を複数付けられます（例：1時間前＋1週間前から毎日20時）。</li>
+      <li>シフトボードのシフトは、iPhoneの「ショートカット」から自動で取り込めます（はじめかた.md の D）。取り込んだシフトの日時は、シフトボードで直します。</li>
+      <li>給料の見込みは、下の「カレンダー」の一覧のいちばん下に出ます。シフトを押すと、その回の金額も見られます。</li>
       <li>予定はこのiPhoneの中だけに保存されます。</li>
       <li>祝日は今の祝日法のルールで計算しています。春分の日・秋分の日は計算による予測で、正式な日付は前の年の2月に発表されます。</li>
     </ul>
   </div>
-  <p class="hint">いろいろカレンダー アプリ版 1.6</p>
+  <p class="hint">いろいろカレンダー アプリ版 1.7</p>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -676,7 +729,10 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const cloneCals = list => list.map(c => ({ ...c }));
   const stripCal = c => ({ id: c.id, name: String(c.name).slice(0, 16), color: c.color });
-  const stripEv = e => ({ id: e.id, cal: e.cal, title: e.title, date: e.date, endDate: e.endDate, allDay: e.allDay, start: e.start, end: e.end, memo: e.memo, notifs: e.notifs.map(n => ({ ...n })), updatedAt: e.updatedAt });
+  const stripEv = e => ({ id: e.id, cal: e.cal, title: e.title, date: e.date, endDate: e.endDate, allDay: e.allDay, start: e.start, end: e.end, memo: e.memo, notifs: e.notifs.map(n => ({ ...n })), updatedAt: e.updatedAt,
+    ...(e.src ? { src: e.src } : {}), ...(e.brk ? { brk: e.brk } : {}) });
+  const intIn = (v, lo, hi, def) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : def; };
+  const MAX_BRK = 600;   // 休憩の上限（分）
   const wideMQ = window.matchMedia('(min-width: 880px)');
   const finePointer = () => window.matchMedia('(pointer: fine)').matches;
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -698,6 +754,10 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       start: allDay ? '' : start, end: allDay ? '' : end,
       memo: String(d.memo || '').slice(0, 500), updatedAt: Number(d.updatedAt) || 0,
     };
+    // シフトボードから取り込んだシフトの印と、休憩（分。時刻のある予定だけ）
+    if (d.src === 'sb') ev.src = 'sb';
+    const brk = allDay ? 0 : intIn(d.brk, 0, MAX_BRK, 0);
+    if (brk) ev.brk = brk;
     // 通知：以前の形式（notify に1つだけ）は読み替える。日付をまたぐ予定なら、以前と同じく「期間中は毎日8時」も付ける
     let list = d.notifs;
     if (!Array.isArray(list)) {
@@ -719,6 +779,58 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     return out;
   }
 
+  /* ---------- 給料：バイト先ごとの時給・締め日・給料日 ---------- */
+  // close：締め日（0＝月末）、payMon：締めた月から何か月後に払われるか（0＝当月）、payDay：給料日（0＝月末）
+  const MAX_PLACES = 10, MAX_WAGE = 100000;
+  const defaultPlace = name => ({ id: 'p' + newId(), name: String(name || '').trim().slice(0, 60), wage: 0, wageHol: 0, close: 0, payMon: 1, payDay: 25 });
+  function cleanPlace(p) {
+    if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(p.id)) return null;
+    return {
+      id: p.id, name: String(p.name || '').trim().slice(0, 60),
+      wage: intIn(p.wage, 0, MAX_WAGE, 0), wageHol: intIn(p.wageHol, 0, MAX_WAGE, 0),
+      close: intIn(p.close, 0, 28, 0), payMon: intIn(p.payMon, 0, 2, 1), payDay: intIn(p.payDay, 0, 28, 25),
+    };
+  }
+  function cleanPay(p) {
+    const src = p && typeof p === 'object' ? p : {}, out = [], seen = new Set();
+    for (const x of Array.isArray(src.places) ? src.places : []) {
+      const c = cleanPlace(x);
+      if (!c || seen.has(c.id)) continue;
+      seen.add(c.id); out.push(c);
+      if (out.length >= MAX_PLACES) break;
+    }
+    return { cal: typeof src.cal === 'string' ? src.cal.slice(0, 40) : '', places: out };
+  }
+  const stripPay = p => ({ cal: p.cal, places: p.places.map(x => ({ ...x })) });
+  const yen = n => `${Math.round(n).toLocaleString('ja-JP')}円`;
+  const lastDom = (y, m) => new Date(y, m + 1, 0).getDate();
+  const restDay = k => { const p = parseKey(k), wd = new Date(p.y, p.m, p.d).getDay(); return wd === 0 || wd === 6 || !!holidayName(k); };
+  // 1回分の給料（深夜は22時〜翌5時。休憩は、働いた時間の中の深夜の割合に合わせて引く）
+  function shiftPay(e, p) {
+    if (e.allDay) return null;
+    const s = startAtOf(e), en = endAtOf(e), total = Math.round((en - s) / 60000);
+    if (total <= 0) return null;
+    let night = 0;
+    for (let k = addDays(e.date, -1); k <= e.endDate; k = addDays(k, 1)) {
+      night += Math.max(0, Math.min(en, atOf(addDays(k, 1), '05:00')) - Math.max(s, atOf(k, '22:00'))) / 60000;
+    }
+    const brk = Math.min(e.brk || 0, total), work = total - brk;
+    const nightWork = Math.round(night * work / total);
+    const wage = restDay(e.date) && p.wageHol ? p.wageHol : p.wage;
+    return { work, night: nightWork, brk, wage, pay: wage ? Math.round(wage * (work + nightWork * 0.25) / 60) : null };
+  }
+  // そのシフトが入る給料の期間（from〜to）と、給料日（payKey）。シフトの開始日で決める
+  function payPeriod(k, p) {
+    const { y, m, d } = parseKey(k);
+    let cy = y, cm = m;
+    if (p.close && d > p.close) { cm++; if (cm > 11) { cm = 0; cy++; } }
+    const py = cm ? cy : cy - 1, pm = cm ? cm - 1 : 11;
+    const from = p.close ? addDays(keyOf(py, pm, p.close), 1) : keyOf(cy, cm, 1);
+    const to = keyOf(cy, cm, p.close || lastDom(cy, cm));
+    const ri = cy * 12 + cm + p.payMon, ry = Math.floor(ri / 12), rm = ri % 12;
+    return { from, to, payKey: keyOf(ry, rm, p.payDay || lastDom(ry, rm)) };
+  }
+
   /* ---------- state ---------- */
   const now = new Date();
   // 「選んで表示」で前回選んだ組み合わせ（カレンダーIDの一覧）
@@ -731,7 +843,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   const S = {
     sel: LS.get('selCal') || '', picked: loadPicked(),
     cals: [], events: new Map(), index: new Map(), allIndex: new Map(), someIndex: new Map(),
-    fresh: false, storeError: false, syncError: false, pushLost: false,
+    pay: { cal: '', places: [] },
+    fresh: false, storeError: false, syncError: false, pushLost: false, shiftLost: false,
     y: now.getFullYear(), m: now.getMonth(),
   };
   setMonth(S.y, S.m);
@@ -754,6 +867,35 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     return (list.find(c => c.id === last) || list[0]).id;
   };
   const joinNames = list => list.map(c => c.name).join('・');
+  // シフトを入れる（給料を計算する）カレンダー。決めていなければ「バイト」という名前のもの
+  const payCalId = () => (calById(S.pay.cal) || S.cals.find(c => c.name === 'バイト') || S.cals.find(c => c.id === 'work') || S.cals[0] || {}).id || '';
+  // その予定のバイト先（給料を計算する予定でなければ null）
+  const placeOf = e => (!e || e.allDay || e.cal !== payCalId() ? null : S.pay.places.find(p => p.name && p.name === e.title.trim()) || null);
+  function payText(e) {
+    const p = placeOf(e), r = p && shiftPay(e, p);
+    if (!r) return '';
+    if (r.pay == null) return '給料：時給が未設定です（右下の「設定」の「給料」で入れられます）';
+    return `給料の見込み ${yen(r.pay)}（${fmtDur(r.work)}${r.night ? `・うち深夜${fmtDur(r.night)}` : ''}${r.brk ? `・休憩${fmtDur(r.brk)}` : ''}）`;
+  }
+  // 表示中の月に受け取る分（バイト先ごと）と、その年の合計（給料日で数える）
+  function paySummary(y, m) {
+    const ym = `${y}-${pad(m + 1)}`, byPlace = new Map(), unset = new Set();
+    let month = 0, year = 0;
+    for (const e of S.events.values()) {
+      const p = placeOf(e), r = p && shiftPay(e, p);
+      if (!r) continue;
+      if (r.pay == null) { unset.add(p.name); continue; }
+      const per = payPeriod(e.date, p);
+      if (per.payKey.slice(0, 4) === String(y)) year += r.pay;
+      if (per.payKey.slice(0, 7) !== ym) continue;
+      month += r.pay;
+      const g = byPlace.get(p.id) || { name: p.name, from: per.from, to: per.to, payKey: per.payKey, pay: 0, n: 0 };
+      g.pay += r.pay; g.n++;
+      byPlace.set(p.id, g);
+    }
+    const order = new Map(S.pay.places.map((p, i) => [p.id, i]));
+    return { month, year, unset, groups: [...byPlace.entries()].sort((a, b) => order.get(a[0]) - order.get(b[0])).map(x => x[1]) };
+  }
   // まとめて表示用の色：各カレンダーの色を円グラフ状に並べる（色名は決まった候補だけ）
   function multiBg(list) {
     const cals = list || S.cals, n = cals.length;
@@ -772,13 +914,14 @@ button{font:inherit;color:inherit;touch-action:manipulation}
         const ev = cleanEv(x && x.id, x);
         if (ev) S.events.set(ev.id, ev);
       }
+      S.pay = cleanPay(d.pay);
     } else {
       S.cals = cloneCals(DEFAULT_CALS);
       S.fresh = true;
     }
   }
   function persist() {
-    const data = { v: 1, calendars: S.cals.map(stripCal), events: [...S.events.values()].map(stripEv) };
+    const data = { v: 1, calendars: S.cals.map(stripCal), events: [...S.events.values()].map(stripEv), pay: stripPay(S.pay) };
     try {
       localStorage.setItem(DATA_KEY, JSON.stringify(data));
       S.fresh = false; S.storeError = false;
@@ -911,6 +1054,24 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     $('#pickNew').hidden = S.cals.length >= MAX_CALS;
     $('#pickEmpty').hidden = S.cals.length > 0;
     syncSomeBtn();
+    renderPayBox();
+  }
+  // カレンダーの一覧の下に出す給料の見込み（バイト先がなければ出さない）
+  function renderPayBox() {
+    const box = $('#payBox');
+    const sum = paySummary(S.y, S.m);
+    if (!S.pay.places.some(p => p.wage) && !sum.unset.size) { box.hidden = true; return; }
+    const md = k => { const p = parseKey(k); return `${p.m + 1}/${p.d}`; };
+    box.replaceChildren(...[
+      h('h3', null, '給料の見込み'),
+      h('div', { class: 'pay-line' }, h('span', null, `${S.m + 1}月に受け取る分`), h('b', null, yen(sum.month))),
+      ...sum.groups.map(g => h('div', { class: 'pay-line sub' }, h('span', null, `${g.name}（${md(g.from)}〜${md(g.to)}の${g.n}回・${md(g.payKey)}払い）`), h('span', null, yen(g.pay)))),
+      h('div', { class: 'pay-gap', 'aria-hidden': 'true' }),
+      h('div', { class: 'pay-line' }, h('span', null, `${S.y}年の合計`), h('b', null, yen(sum.year))),
+      h('p', { class: 'hint' }, `${S.y}年1月〜12月に受け取る分です（これからのシフトも含みます）。`),
+      sum.unset.size ? h('p', { class: 'hint' }, `時給が未設定のバイト先：${[...sum.unset].join('・')}（右下の「設定」の「給料」で入れられます）`) : null,
+    ].filter(Boolean));
+    box.hidden = false;
   }
 
   function renderBanner() {
@@ -1189,6 +1350,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     $('#pushOff').hidden = !supported || !on;
     const last = Number(LS.get('exportedAt')) || 0;
     $('#backupInfo').textContent = last ? `最後に書き出した日：${fmtStamp(last)}` : 'まだ一度も書き出していません。';
+    renderShift();
   }
   async function checkServer() {
     const url = $('#pushUrl').value.trim().replace(/\/+$/, '');
@@ -1265,9 +1427,231 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     renderSettings(); renderBanner();
   }
 
+  /* ---------- シフトボードの取り込み ----------
+     iPhoneの「ショートカット」が、カレンダーからシフトを読み取って通知サーバーに送る。
+     1行に1つ「開始日時|終了日時|タイトル」。アプリは開いたときにそれを受け取り、取り込んだシフト（src: 'sb'）を入れ替える */
+  const SHIFT_PAST = 31, SHIFT_AHEAD = 92;   // ショートカットが読み取る範囲（今日の31日前〜92日後）
+  const shiftToken = () => LS.get('shiftToken') || '';
+  const shiftUrl = () => `${PUSH.url}/shifts/in/${shiftToken()}`;
+  function newToken() {
+    let s = '';
+    for (const b of crypto.getRandomValues(new Uint8Array(24))) s += String.fromCharCode(b);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  // 日時の文字を読む。ISO 8601（2026-12-20T17:00:00+09:00）、2026/12/20 17:00、2026年12月20日 午後5:00 などに対応
+  function parseDT(raw) {
+    const s = String(raw || '').trim().replace(/[０-９：／]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/.test(s)) {
+      const t = new Date(s);
+      if (!isNaN(t)) return { key: keyOfMs(t.getTime()), hm: `${pad(t.getHours())}:${pad(t.getMinutes())}`, time: true };
+    }
+    const m = /(\d{4})\s*[-/年.]\s*(\d{1,2})\s*[-/月.]\s*(\d{1,2})\s*日?/.exec(s);
+    if (!m) return null;
+    const y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]), dt = new Date(y, mo, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo || dt.getDate() !== d) return null;
+    let key = keyOf(y, mo, d);
+    const t = /(午前|午後|AM|PM|am|pm)?\s*(\d{1,2})\s*[:時]\s*(\d{1,2})?\s*分?(?::\d{2})?\s*(AM|PM|am|pm|午前|午後)?/.exec(s.slice(m.index + m[0].length));
+    if (!t) return { key, hm: '00:00', time: false };
+    let hh = Number(t[2]);
+    const mm = Number(t[3] || 0), ap = (t[1] || t[4] || '').toUpperCase();
+    if (ap === '午後' || ap === 'PM') { if (hh < 12) hh += 12; } else if ((ap === '午前' || ap === 'AM') && hh === 12) hh = 0;
+    if (hh === 24 && mm === 0) { hh = 0; key = addDays(key, 1); }
+    if (hh > 23 || mm > 59) return null;
+    return { key, hm: `${pad(hh)}:${pad(mm)}`, time: true };
+  }
+  const shiftKey = x => [x.title, x.date, x.allDay ? '' : x.start, x.endDate, x.allDay ? '' : x.end].join('|');
+  function parseShiftText(text) {
+    const list = [], bad = [], seen = new Set();
+    for (const raw of String(text || '').split(/\r\n|\r|\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const parts = line.split(/\s*[|｜\t]\s*/);
+      const a = parts.length >= 3 && parseDT(parts[0]), b = parts.length >= 3 && parseDT(parts[1]);
+      if (!a || !b) { bad.push(line); continue; }
+      const title = parts.slice(2).join('｜').trim().slice(0, 60);
+      let x;
+      // 終日（時刻なし、または 0:00〜翌0:00 / 23:59 まで）
+      if ((!a.time && !b.time) || (a.hm === '00:00' && ((b.hm === '00:00' && b.key > a.key) || b.hm === '23:59'))) {
+        const endDate = b.time && b.hm === '00:00' ? addDays(b.key, -1) : b.key;
+        x = { title, date: a.key, endDate: endDate < a.key ? a.key : endDate, allDay: true, start: '', end: '' };
+      } else {
+        if (b.key < a.key || (b.key === a.key && b.hm <= a.hm)) { bad.push(line); continue; }
+        x = { title, date: a.key, endDate: b.key, allDay: false, start: a.hm, end: b.hm };
+      }
+      if (x.date < `${MIN_Y}-01-01` || x.endDate > `${MAX_Y}-12-31` || dayDiff(x.date, x.endDate) >= MAX_SPAN) { bad.push(line); continue; }
+      const k = shiftKey(x);
+      if (seen.has(k)) continue;
+      seen.add(k); list.push(x);
+    }
+    return { list, bad };
+  }
+  // 受け取ったシフトで、取り込んだシフトを入れ替える（休憩・メモ・通知は、同じシフトか同じ日の同じバイト先から引き継ぐ）
+  function applyShifts(text, sentAt) {
+    const { list, bad } = parseShiftText(text);
+    const res = { total: list.length, add: 0, upd: 0, del: 0, bad: bad.length, badSample: bad[0] || '', places: 0 };
+    const calId = payCalId();
+    if (!list.length || !calId) return res;   // 1件もないときは、念のため何も消さない
+    const today = keyOfMs(sentAt), earliest = list.reduce((m, x) => (x.date < m ? x.date : m), list[0].date);
+    // 消す範囲：今日以降は読み取った範囲の終わりまで。過去は、届いたいちばん古いシフトの日まで（最大31日前）
+    const lo = [addDays(today, -SHIFT_PAST), earliest < today ? earliest : today].sort()[1], hi = addDays(today, SHIFT_AHEAD);
+    const olds = [...S.events.values()].filter(e => e.src === 'sb');
+    const exact = new Map(), loose = new Map(), used = new Set(), t = Date.now();
+    for (const e of olds) {
+      exact.set(shiftKey(e), e);
+      const k = `${e.title}|${e.date}`;
+      if (!loose.has(k)) loose.set(k, []);
+      loose.get(k).push(e);
+    }
+    const rest = [];
+    for (const x of list) {
+      const e = exact.get(shiftKey(x));
+      if (!e || used.has(e.id)) { rest.push(x); continue; }
+      used.add(e.id);
+      if (e.cal !== calId) { S.events.set(e.id, cleanEv(e.id, { ...stripEv(e), cal: calId })); res.upd++; }
+    }
+    for (const x of rest) {
+      const prev = (loose.get(`${x.title}|${x.date}`) || []).find(e => !used.has(e.id));
+      const id = prev ? prev.id : 'sb' + newId();
+      const ev = cleanEv(id, { ...x, cal: calId, src: 'sb', memo: prev ? prev.memo : '', brk: prev ? prev.brk : 0, notifs: prev ? prev.notifs : [], updatedAt: t });
+      if (!ev) continue;
+      S.events.set(id, ev);
+      if (prev) { used.add(prev.id); res.upd++; } else res.add++;
+    }
+    for (const e of olds) if (!used.has(e.id) && e.date >= lo && e.date <= hi) { S.events.delete(e.id); res.del++; }
+    // 新しいバイト先は、時給を空欄にして加えておく
+    const names = new Set(S.pay.places.map(p => p.name));
+    for (const x of list) {
+      if (x.allDay || !x.title || names.has(x.title) || S.pay.places.length >= MAX_PLACES) continue;
+      names.add(x.title); S.pay.places.push(defaultPlace(x.title)); res.places++;
+    }
+    if (!S.pay.cal) S.pay.cal = calId;
+    if (res.add || res.upd || res.del || res.places) { persist(); render(); scheduleSync(); }
+    return res;
+  }
+  let pulling = false, lastPull = 0;
+  const shiftMsg = text => { const p = $('#shiftMsg'); p.textContent = text || ''; p.hidden = !text; };
+  const OLD_SERVER = '通知サーバーがシフトの取り込みに対応していません。はじめかた.md の「D-1」の手順で、worker.js を貼り直してください。';
+  async function pullShifts(force) {
+    if (!PUSH.url || !shiftToken() || pulling) return;
+    if (!force && Date.now() - lastPull < 20000) return;
+    pulling = true; lastPull = Date.now();
+    try {
+      const { res, data } = await api('/shifts/pull', 'POST', { token: shiftToken() });
+      if (res.status === 404 && data.error === 'unknown_token') { S.shiftLost = true; if (force) shiftMsg('通知サーバーに、この取り込みの登録が見つかりません。「取り込みをやめる」を押してから、もう一度始めてください。'); return; }
+      if (res.status === 404) throw new Error(OLD_SERVER);
+      if (!res.ok) throw new Error(data.message || `応答コード ${res.status}`);
+      S.shiftLost = false;
+      const applied = Number(LS.get('shiftApplied')) || 0, sentAt = Number(data.sentAt) || 0;
+      if (!sentAt) { if (force) shiftMsg('まだシフトが届いていません。ショートカットを一度動かしてから、もう一度押してください。'); return; }
+      if (sentAt <= applied && !force) return;
+      const r = applyShifts(data.text, sentAt);
+      LS.set('shiftApplied', String(sentAt)); LS.set('shiftResult', JSON.stringify(r));
+      if (r.add || r.upd || r.del) toast(`シフトボードから取り込みました（追加${r.add}件・変更${r.upd}件・削除${r.del}件）`, 3200);
+      else if (force) toast('シフトは最新です', 1800);
+    } catch (e) {
+      if (force) shiftMsg(e.message === OLD_SERVER ? OLD_SERVER : `通知サーバーにつながりませんでした。電波のある場所でもう一度お試しください。（${e.message || e}）`);
+    } finally {
+      pulling = false;
+      if (!$('#setSheet').hidden) renderShift();
+    }
+  }
+  async function startShift() {
+    shiftMsg('');
+    const token = newToken(), old = shiftToken();
+    const btn = $('#shiftStart');
+    btn.disabled = true;
+    try {
+      const { res, data } = await api('/shifts/register', 'POST', old ? { token, old } : { token });
+      if (res.status === 404) throw new Error(OLD_SERVER);
+      if (!res.ok) throw new Error(data.message || `応答コード ${res.status}`);
+      LS.set('shiftToken', token); LS.del('shiftApplied'); LS.del('shiftResult');
+      S.shiftLost = false;
+      if (!S.pay.cal) { S.pay.cal = $('#shiftCal').value || payCalId(); persist(); }
+      toast('準備ができました。下のURLをショートカットに貼ってください', 3600);
+    } catch (e) {
+      shiftMsg(e.message === OLD_SERVER ? OLD_SERVER : `始められませんでした。（${e.message || e}）`);
+    }
+    btn.disabled = false;
+    renderShift();
+  }
+  async function stopShift() {
+    const token = shiftToken();
+    LS.del('shiftToken'); LS.del('shiftApplied'); LS.del('shiftResult');
+    S.shiftLost = false;
+    try { if (token && PUSH.url) await api('/shifts/stop', 'POST', { token }); } catch (e) { /* サーバーに届かなくても、こちらでは止める */ }
+    toast('取り込みをやめました。取り込んだシフトは残っています', 3000);
+    renderShift();
+  }
+  function renderShift() {
+    const token = shiftToken(), ready = !!PUSH.url;
+    const sel = $('#shiftCal'), cur = payCalId();
+    sel.replaceChildren(...S.cals.map(c => h('option', { value: c.id }, c.name)));
+    sel.value = cur;
+    let status;
+    if (!ready) status = '先に、上の「通知」で通知サーバーのURLを入れて「接続を確認」を押してください（通知をオンにしなくても使えます）。';
+    else if (!token) status = 'シフトボードのシフトを、iPhoneの「ショートカット」から自動で取り込めます。「取り込みを始める」を押すと、ショートカットに貼るURLができます（手順は はじめかた.md の D）。';
+    else if (S.shiftLost) status = '通知サーバーに、この取り込みの登録が見つかりません。「取り込みをやめる」を押してから、もう一度始めてください。';
+    else {
+      const at = Number(LS.get('shiftApplied')) || 0;
+      let r = null;
+      try { r = JSON.parse(LS.get('shiftResult') || 'null'); } catch (e) { r = null; }
+      status = !at ? 'まだシフトが届いていません。ショートカットを設定して、一度動かしてください。'
+        : `最後に受け取ったシフト：${fmtStamp(at)} に送られた ${r ? r.total : 0}件` + (r && (r.add || r.upd || r.del) ? `（追加${r.add}件・変更${r.upd}件・削除${r.del}件）` : '')
+          + (r && r.bad ? `。読めなかった行が${r.bad}件あります（例：${r.badSample.slice(0, 80)}）` : '');
+    }
+    const st = $('#shiftStatus');
+    st.textContent = status;
+    st.classList.toggle('on', ready && !!token && !S.shiftLost && !!LS.get('shiftApplied'));
+    sel.disabled = !S.cals.length;
+    $('#shiftUrlBox').hidden = !ready || !token;
+    $('#shiftUrl').value = ready && token ? shiftUrl() : '';
+    $('#shiftStart').hidden = !ready || (!!token && !S.shiftLost);
+    $('#shiftCopy').hidden = $('#shiftPullBtn').hidden = $('#shiftStop').hidden = !ready || !token;
+  }
+  async function copyShiftUrl() {
+    const input = $('#shiftUrl');
+    try { await navigator.clipboard.writeText(input.value); toast('URLをコピーしました'); }
+    catch (e) { input.focus(); input.select(); toast('URLを選びました。長押しして「コピー」を押してください', 3200); }
+  }
+
+  /* ---------- 給料の設定（バイト先） ---------- */
+  const CLOSE_OPTS = [[0, '月末'], ...Array.from({ length: 28 }, (_, i) => [i + 1, `${i + 1}日`])];
+  const PAYMON_OPTS = [[0, '当月'], [1, '翌月'], [2, '翌々月']];
+  const opts = list => list.map(([v, label]) => h('option', { value: String(v) }, label));
+  function renderPlaces() {
+    const list = $('#placeList');
+    list.replaceChildren(...S.pay.places.map(p => h('li', { class: 'place', 'data-pid': p.id },
+      h('div', { class: 'place-head' },
+        h('label', { class: 'field', for: `pl-name-${p.id}` }, h('span', null, 'バイト先（予定の名前と同じにします）'), h('input', { type: 'text', id: `pl-name-${p.id}`, 'data-f': 'name', maxlength: '60', value: p.name, autocomplete: 'off' })),
+        h('button', { type: 'button', class: 'btn text-danger sm', 'data-del': p.id }, '削除')),
+      h('div', { class: 'place-grid' },
+        h('label', { class: 'field', for: `pl-wage-${p.id}` }, h('span', null, '時給（円）'), h('input', { type: 'text', inputmode: 'numeric', id: `pl-wage-${p.id}`, 'data-f': 'wage', value: p.wage ? String(p.wage) : '', placeholder: '例：1100' })),
+        h('label', { class: 'field', for: `pl-hol-${p.id}` }, h('span', null, '土日祝の時給（円）'), h('input', { type: 'text', inputmode: 'numeric', id: `pl-hol-${p.id}`, 'data-f': 'wageHol', value: p.wageHol ? String(p.wageHol) : '', placeholder: 'ふだんと同じ' })),
+        h('label', { class: 'field', for: `pl-close-${p.id}` }, h('span', null, '締め日'), h('select', { id: `pl-close-${p.id}`, 'data-f': 'close' }, opts(CLOSE_OPTS))),
+        h('div', { class: 'field' }, h('span', null, '給料日'), h('div', { class: 'pay-days' },
+          h('select', { 'data-f': 'payMon', 'aria-label': '給料が払われる月' }, opts(PAYMON_OPTS)),
+          h('select', { 'data-f': 'payDay', 'aria-label': '給料日' }, opts(CLOSE_OPTS))))))));
+    for (const p of S.pay.places) {
+      const li = list.querySelector(`[data-pid="${p.id}"]`);
+      li.querySelector('[data-f="close"]').value = String(p.close);
+      li.querySelector('[data-f="payMon"]').value = String(p.payMon);
+      li.querySelector('[data-f="payDay"]').value = String(p.payDay);
+    }
+    $('#placeEmpty').hidden = S.pay.places.length > 0;
+    $('#placeAdd').hidden = S.pay.places.length >= MAX_PLACES;
+  }
+  const toInt = v => { const s = String(v || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，円\s]/g, ''); return /^\d+$/.test(s) ? Number(s) : 0; };
+  function readPlace(li) {
+    const p = S.pay.places.find(x => x.id === li.dataset.pid);
+    if (!p) return;
+    const f = name => li.querySelector(`[data-f="${name}"]`).value;
+    Object.assign(p, cleanPlace({ id: p.id, name: f('name'), wage: toInt(f('wage')), wageHol: toInt(f('wageHol')), close: f('close'), payMon: f('payMon'), payDay: f('payDay') }));
+    if (!persist()) toast(SAVE_FAIL, 5200);
+  }
+
   /* ---------- バックアップ ---------- */
   function exportBackup() {
-    const data = { app: 'tsukaiwake-calendar', v: 1, exportedAt: new Date().toISOString(), calendars: S.cals.map(stripCal), events: [...S.events.values()].map(stripEv) };
+    const data = { app: 'tsukaiwake-calendar', v: 1, exportedAt: new Date().toISOString(), calendars: S.cals.map(stripCal), events: [...S.events.values()].map(stripEv), pay: stripPay(S.pay) };
     const name = `tsukaiwake-backup-${todayKey()}.json`;
     const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     const done = () => { LS.set('exportedAt', String(Date.now())); renderSettings(); };
@@ -1292,7 +1676,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       if (!d || d.app !== 'tsukaiwake-calendar' || !Array.isArray(d.calendars) || !Array.isArray(d.events)) throw new Error('format');
       const cals = cleanCals(d.calendars), events = new Map();
       for (const x of d.events) { const ev = cleanEv(x && x.id, x); if (ev) events.set(ev.id, ev); }
-      pendingImport = { cals, events };
+      // 給料の設定がないバックアップ（以前の版）なら、今の設定を残す
+      pendingImport = { cals, events, pay: d.pay ? cleanPay(d.pay) : null };
       $('#importText').textContent = `今のカレンダーと予定（${S.events.size}件）は、バックアップの内容（カレンダー${cals.length}個・予定${events.size}件）に置き換わります。よろしいですか？`;
       $('#importConfirm').hidden = false;
       $('#importNo').focus();
@@ -1363,7 +1748,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     for (const e of evs) {
       const ec = calById(e.cal) || c;
       if (!ec) continue;
-      const time = timeCol(e, date).map(s => h('span', null, s));
+      const time = timeCol(e, date).map(s => h('span', null, s)), pay = date === e.date ? payText(e) : '';
       list.append(h('li', null, h('button', { type: 'button', class: multi ? 'ev multi' : 'ev', 'data-id': e.id, style: cvar(ec.color) },
         h('span', { class: 'ev-time' }, time),
         h('span', { class: 'ev-main' },
@@ -1371,6 +1756,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
           h('span', { class: 'ev-title' }, e.title || ec.name),
           e.endDate !== e.date ? h('span', { class: 'ev-span' }, spanLabel(e)) : null,
           e.notifs.length ? h('span', { class: 'ev-notify' }, `通知：${e.notifs.map(notifText).join('、')}`) : null,
+          pay ? h('span', { class: 'ev-notify' }, pay) : null,
           e.memo ? h('span', { class: 'ev-memo' }, e.memo) : null))));
     }
   }
@@ -1492,6 +1878,21 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     }
   }
   const pickedCal = () => { const r = document.querySelector('input[name="evCal"]:checked'); return calById(r ? r.value : '') || S.cals[0]; };
+  // 休憩の選択肢（分）。今の値が選択肢になければ足す
+  const BRK_OPTS = [0, 5, 10, 15, 20, 30, 40, 45, 50, 60, 75, 90, 105, 120, 150, 180, 240];
+  function fillBrk(v) {
+    const list = BRK_OPTS.includes(v) ? BRK_OPTS : [...BRK_OPTS, v].sort((a, b) => a - b);
+    $('#evBrk').replaceChildren(...list.map(m => h('option', { value: String(m) }, m ? fmtDur(m) : 'なし')));
+    $('#evBrk').value = String(v);
+  }
+  // シフトボードから取り込んだシフトは、日時・タイトル・カレンダーを変えられない
+  let editingLocked = false;
+  function lockShiftFields(locked) {
+    editingLocked = locked;
+    for (const id of ['#evTitle', '#evAllDay', '#evDate', '#evStart', '#evEndDate', '#evEnd']) $(id).disabled = locked;
+    for (const r of document.querySelectorAll('input[name="evCal"]')) r.disabled = locked;
+    $('#evShiftNote').hidden = !locked;
+  }
   function openEventSheet(ev, calId, date) {
     if (!S.cals.length) return;
     editingId = ev ? ev.id : null;
@@ -1515,16 +1916,29 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     duringDismissed = !!ev && isMulti(ev) && ev.notifs.length > 0 && !ev.notifs.some(n => n.k === 'during');
     $('#nAdd').hidden = true;
     $('#evMemo').value = ev ? ev.memo : '';
-    $('#evDelete').hidden = !ev; $('#evCopy').hidden = !ev;
+    fillBrk(ev ? ev.brk || 0 : 0);
+    const locked = !!ev && ev.src === 'sb';
+    lockShiftFields(locked);
+    $('#evDelete').hidden = !ev || locked; $('#evCopy').hidden = !ev || locked;
     $('#evConfirm').hidden = true; $('#evActions').hidden = false; $('#evErr').hidden = true;
     syncForm();
-    openSheet('#evSheet', '#evTitle');
+    openSheet('#evSheet', locked ? '#evBrk' : '#evTitle');
   }
   // 入力中の内容を、保存するときと同じ形に整えたもの（日付が選ばれていなければ null）
   function draftEv() {
     const date = $('#evDate').value;
     if (!DATE_RE.test(date)) return null;
-    return cleanEv('draft', { date, endDate: $('#evEndDate').value, allDay: $('#evAllDay').checked, start: $('#evStart').value, end: $('#evEnd').value, notifs: formNotifs });
+    return cleanEv('draft', { cal: pickedCal() ? pickedCal().id : '', title: $('#evTitle').value, brk: Number($('#evBrk').value) || 0,
+      date, endDate: $('#evEndDate').value, allDay: $('#evAllDay').checked, start: $('#evStart').value, end: $('#evEnd').value, notifs: formNotifs });
+  }
+  // 給料を計算する予定（バイト先と同じ名前）なら、休憩と給料の見込みを出す
+  function syncPay(draft) {
+    const p = placeOf(draft), r = p && shiftPay(draft, p);
+    $('#evPayRow').hidden = !p;
+    if (!p) return;
+    $('#evPay').textContent = !r ? '' : r.pay == null
+      ? `「${p.name}」の時給が未設定です。右下の「設定」の「給料」で入れると、給料の見込みが出ます。`
+      : `給料の見込み：${yen(r.pay)}（働く時間${fmtDur(r.work)}${r.night ? `・うち深夜${fmtDur(r.night)}` : ''}・時給${yen(r.wage)}）`;
   }
   function syncForm() {
     const allDay = $('#evAllDay').checked;
@@ -1542,6 +1956,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     }
     const hint = $('#evHint');
     hint.textContent = tip; hint.hidden = !tip;
+    syncPay(draft);
     // 通知
     autoDuring(draft);
     renderNotifList(draft);
@@ -1682,6 +2097,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     syncForm();
   });
   for (const id of ['#evStart', '#evEnd']) $(id).addEventListener('input', () => { timesTouched = true; syncForm(); });
+  $('#evTitle').addEventListener('input', () => syncPay(draftEv()));
+  $('#evBrk').addEventListener('change', () => syncPay(draftEv()));
   // 開始日を変えたら、終了日も同じ日数だけずらす（予定の長さを保つ）
   $('#evDate').addEventListener('input', () => {
     const d = $('#evDate').value, ed = $('#evEndDate').value;
@@ -1748,10 +2165,14 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     if (dayDiff(date, endDate) >= MAX_SPAN) return err(`1つの予定は${MAX_SPAN}日間までです。終了日を選び直してください。`);
     if (!allDay && (toMin(start) == null || toMin(end) == null)) return err('開始と終了の時刻を入れてください。');
     if (!allDay && endDate === date && start === end) return err('開始と終了が同じ時刻になっています。');
+    const prev = editingId ? S.events.get(editingId) : null;
     const data = {
       cal: cal.id, title: $('#evTitle').value.trim().slice(0, 60), date, endDate, allDay,
       start: allDay ? '' : start, end: allDay ? '' : end,
       memo: $('#evMemo').value.trim().slice(0, 500), notifs: formNotifs.map(n => ({ ...n })), updatedAt: Date.now(),
+      // 休憩は、給料を計算する予定のときだけ入れた値にする（それ以外は前の値のまま）
+      brk: !$('#evPayRow').hidden ? Number($('#evBrk').value) || 0 : (prev ? prev.brk || 0 : 0),
+      src: prev && editingLocked ? prev.src : undefined,
     };
     const id = editingId || newId();
     closeSheets();
@@ -1811,8 +2232,35 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   $('#setBtn').addEventListener('click', () => {
     $('#pushUrl').value = PUSH.url;
     pushMsg(''); importErr(''); $('#importConfirm').hidden = true;
+    shiftMsg(''); $('#shiftStopConfirm').hidden = true; $('#shiftActions').hidden = false;
     renderSettings();
+    renderPlaces();
     openSheet('#setSheet');
+  });
+  // シフトボードの取り込み
+  $('#shiftStart').addEventListener('click', startShift);
+  $('#shiftCopy').addEventListener('click', copyShiftUrl);
+  $('#shiftPullBtn').addEventListener('click', () => { shiftMsg(''); pullShifts(true); });
+  $('#shiftStop').addEventListener('click', () => { $('#shiftStopConfirm').hidden = false; $('#shiftActions').hidden = true; $('#shiftStopNo').focus(); });
+  $('#shiftStopNo').addEventListener('click', () => { $('#shiftStopConfirm').hidden = true; $('#shiftActions').hidden = false; });
+  $('#shiftStopYes').addEventListener('click', () => { $('#shiftStopConfirm').hidden = true; $('#shiftActions').hidden = false; stopShift(); });
+  $('#shiftCal').addEventListener('change', e => { if (!calById(e.target.value)) return; S.pay.cal = e.target.value; if (!persist()) toast(SAVE_FAIL, 5200); render(); });
+  // 給料（バイト先）：入力するたびに保存する
+  $('#placeAdd').addEventListener('click', () => {
+    if (S.pay.places.length >= MAX_PLACES) return;
+    S.pay.places.push(defaultPlace(''));
+    persist(); renderPlaces();
+    $('#placeList').lastElementChild.querySelector('[data-f="name"]').focus();
+  });
+  for (const type of ['input', 'change']) $('#placeList').addEventListener(type, e => { const li = e.target.closest('.place'); if (li && e.target.dataset.f) readPlace(li); });
+  // 削除は2回押す（1回目でボタンの文字が変わる）
+  $('#placeList').addEventListener('click', e => {
+    const b = e.target.closest('[data-del]');
+    if (!b) return;
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'もう一度押すと削除'; return; }
+    S.pay.places = S.pay.places.filter(p => p.id !== b.dataset.del);
+    persist(); renderPlaces();
+    toast('バイト先を削除しました');
   });
   $('#setClose').addEventListener('click', closeSheets);
   $('#pushCheck').addEventListener('click', checkServer);
@@ -1830,6 +2278,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   $('#importYes').addEventListener('click', () => {
     if (!pendingImport) return;
     S.cals = pendingImport.cals; S.events = pendingImport.events;
+    if (pendingImport.pay) S.pay = pendingImport.pay;
     pendingImport = null;
     const ok = persist();
     closeSheets();
@@ -1860,9 +2309,10 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open-date') openFromUrl(e.data.url); });
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); scheduleSync(500); } });
-  window.addEventListener('online', () => scheduleSync(500));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); scheduleSync(500); pullShifts(); } });
+  window.addEventListener('online', () => { scheduleSync(500); pullShifts(); });
   scheduleSync(800);
+  pullShifts();
 })();
 </script>
 </body>
